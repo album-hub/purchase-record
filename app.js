@@ -574,10 +574,11 @@ function channelOrderDateSummary(order) {
   if (!order) return "";
   const purchaseDates = monthDayRangeFromDates(order.orderStartDate, order.orderEndDate);
   const fansignDate = monthDayFromDate(order.fansignDate);
-  if (!purchaseDates && !fansignDate) return "";
+  const arrived = ["已到貨", "已完成"].includes(order.status);
   return `<div class="order-date-summary">
     ${purchaseDates ? `<span>🛍️ 購買日期：${escapeHtml(purchaseDates)}</span>` : ""}
     ${fansignDate ? `<span>🎟️ 簽售日期：${escapeHtml(fansignDate)}</span>` : ""}
+    <span class="arrival-status-badge ${arrived ? "arrived" : "not-arrived"}">${arrived ? "✅ 已到貨" : "⏳ 未到貨"}</span>
   </div>`;
 }
 
@@ -2613,6 +2614,11 @@ function buyerBundleOrders(bundle) {
     .filter(order => order && order.buyerId === bundle.buyerId);
 }
 
+function isBuyerBundleArchived(bundle) {
+  const orders = buyerBundleOrders(bundle);
+  return orders.length > 0 && orders.every(order => deliveryState(order).shipped);
+}
+
 function openBuyerBundleForm() {
   const buyerIds = [...new Set(db.buyerOrders
     .filter(order => !isBuyerOrderArchived(order))
@@ -2742,32 +2748,106 @@ function renderBuyerBundleMarketButton(bundle) {
 
 function renderBuyerBundles() {
   const box = document.getElementById("buyerBundleList");
-  if (!box) return;
+  const archiveBox = document.getElementById("buyerBundleArchiveList");
+  if (!box || !archiveBox) return;
   const q = document.getElementById("buyerBundleSearch")?.value.trim() || "";
-  const bundles = [...(db.buyerBundles || [])]
+  const archiveQuery = document.getElementById("buyerBundleArchiveSearch")?.value.trim() || "";
+  const allBundles = [...(db.buyerBundles || [])]
     .map(bundle => ({ bundle, orders: buyerBundleOrders(bundle) }))
     .filter(item => item.orders.length > 0)
-    .filter(({ bundle, orders }) => includesText(`${bundle.name} ${nameOf("buyers", bundle.buyerId)} ${orders.map(buyerOrderSearchText).join(" ")}`, q))
     .sort((a, b) => compareDisplayNames(`${nameOf("buyers", a.bundle.buyerId)} ${a.bundle.name}`, `${nameOf("buyers", b.bundle.buyerId)} ${b.bundle.name}`));
+  const activeBundles = allBundles
+    .filter(({ bundle }) => !isBuyerBundleArchived(bundle))
+    .filter(({ bundle, orders }) => includesText(`${bundle.name} ${nameOf("buyers", bundle.buyerId)} ${orders.map(buyerOrderSearchText).join(" ")}`, q));
+  const archivedBundles = allBundles
+    .filter(({ bundle }) => isBuyerBundleArchived(bundle))
+    .filter(({ bundle, orders }) => includesText(`${bundle.name} ${nameOf("buyers", bundle.buyerId)} ${orders.map(buyerOrderSearchText).join(" ")}`, archiveQuery));
 
-  if (bundles.length === 0) {
-    box.innerHTML = `<p class="muted">目前沒有符合的單人多通路匯集訂單。</p>`;
-    return;
-  }
+  const archiveCount = document.getElementById("buyerBundleArchiveCount");
+  if (archiveCount) archiveCount.textContent = `${allBundles.filter(({ bundle }) => isBuyerBundleArchived(bundle)).length} 筆`;
 
-  box.innerHTML = bundles.map(({ bundle, orders }) => `
-    <details class="buyer-bundle-card">
+  const bundleCardHtml = ({ bundle, orders }, archived = false) => `
+    <details class="buyer-bundle-card ${archived ? "archived" : ""}">
       <summary>
-        <span>👤 ${escapeHtml(nameOf("buyers", bundle.buyerId))}｜${escapeHtml(bundle.name)}</span>
+        <span>${archived ? "🗄️" : "👤"} ${escapeHtml(nameOf("buyers", bundle.buyerId))}｜${escapeHtml(bundle.name)}</span>
         <span class="tree-node-count">${orders.length} 筆</span>
       </summary>
       <div class="buyer-bundle-body">
+        ${archived ? `<p class="archived-note">所有匯集訂單皆已出貨，已自動封存。</p>` : ""}
         ${renderBuyerBundleMarketButton(bundle)}
         <div class="tree-order-wrap">${orders.map(order => renderBuyerOrderCard(order, true)).join("")}</div>
         <button class="danger-btn" onclick="deleteBuyerBundle('${bundle.id}')">刪除匯集訂單</button>
       </div>
     </details>
-  `).join("");
+  `;
+
+  if (activeBundles.length === 0) {
+    box.innerHTML = `<p class="muted">目前沒有符合的單人多通路匯集訂單。</p>`;
+  } else {
+    box.innerHTML = activeBundles.map(item => bundleCardHtml(item)).join("");
+  }
+
+  archiveBox.innerHTML = archivedBundles.length
+    ? archivedBundles.map(item => bundleCardHtml(item, true)).join("")
+    : `<p class="muted">目前沒有符合的已封存匯集訂單。</p>`;
+}
+
+function renderBuyerArrivalAlerts() {
+  const box = document.getElementById("buyerArrivalAlertList");
+  const count = document.getElementById("buyerArrivalAlertCount");
+  const section = document.querySelector(".buyer-arrival-alert-section");
+  if (!box || !count || !section) return;
+
+  const groups = new Map();
+  db.buyerOrders.forEach(order => {
+    const channelOrder = byId("channelOrders", order.channelOrderId);
+    if (!channelOrder || !order.buyerId || !channelOrder.artistId) return;
+    const key = `${order.buyerId}||${channelOrder.artistId}`;
+    if (!groups.has(key)) {
+      groups.set(key, {
+        buyerId: order.buyerId,
+        artistId: channelOrder.artistId,
+        orders: []
+      });
+    }
+    groups.get(key).orders.push(order);
+  });
+
+  const alerts = [...groups.values()]
+    .filter(group => group.orders.length > 0)
+    .filter(group => group.orders.every(order => {
+      const channelOrder = byId("channelOrders", order.channelOrderId);
+      return channelOrder && ["已到貨", "已完成"].includes(channelOrder.status);
+    }))
+    .filter(group => group.orders.every(order => {
+      const delivery = deliveryState(order);
+      return !delivery.ordered && !delivery.shipped;
+    }))
+    .map(group => {
+      const channels = [...new Set(group.orders.map(order => {
+        const channelOrder = byId("channelOrders", order.channelOrderId);
+        return channelOrder ? channelDisplayName(channelOrder.channelId) : "通路訂單不存在";
+      }))].sort(compareDisplayNames);
+      return {
+        ...group,
+        channels,
+        qty: group.orders.reduce((sum, order) => sum + Number(order.qty || 0), 0)
+      };
+    })
+    .sort((a, b) => {
+      const buyerCompare = compareDisplayNames(nameOf("buyers", a.buyerId), nameOf("buyers", b.buyerId));
+      return buyerCompare || compareDisplayNames(nameOf("artists", a.artistId), nameOf("artists", b.artistId));
+    });
+
+  count.textContent = `${alerts.length} 組`;
+  section.classList.toggle("has-alerts", alerts.length > 0);
+  box.innerHTML = alerts.length ? alerts.map(alert => `
+    <div class="buyer-arrival-alert-item">
+      <strong>🔔 ${escapeHtml(nameOf("buyers", alert.buyerId))}｜${escapeHtml(nameOf("artists", alert.artistId))}</strong>
+      <span>通路：${alert.channels.map(escapeHtml).join("、")}</span>
+      <small>${alert.orders.length} 筆｜${alert.qty} 張｜全部到貨，尚未下單與出貨</small>
+    </div>
+  `).join("") : `<p class="muted">目前沒有需要提醒的訂單。</p>`;
 }
 
 function renderBuyerOrderCard(order, compact = false) {
@@ -3315,11 +3395,14 @@ function renderAutoBackups() {
 
 function renderChannelTimeline() {
   const box = document.getElementById("channelTimeline");
+  const count = document.getElementById("channelTimelineCount");
   if (!box) return;
 
   const orders = [...db.channelOrders]
     .filter(o => o.fansignDate)
     .sort((a, b) => `${a.fansignDate} ${a.fansignTime}`.localeCompare(`${b.fansignDate} ${b.fansignTime}`));
+
+  if (count) count.textContent = `${orders.length} 筆`;
 
   if (orders.length === 0) {
     box.innerHTML = `<p class="muted">尚無簽售時間資料</p>`;
@@ -3758,6 +3841,7 @@ function renderAll() {
     renderChannelOrders();
     renderBuyerOrders();
     renderBuyerBundles();
+    renderBuyerArrivalAlerts();
     renderBuyerDeliveryStage();
     renderSearch();
     renderChannelTimeline();

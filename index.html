@@ -142,10 +142,15 @@
       <input id="channelOrderSearch" class="search-input" placeholder="搜尋藝人 / 通路 / 批次" oninput="renderChannelOrders()" />
     </div>
     <div id="channelOrderList"></div>
-    <div class="card">
-      <h2>通路時間軸</h2>
-      <div id="channelTimeline"></div>
-    </div>
+    <details class="card channel-timeline-section">
+      <summary class="channel-timeline-summary">
+        <span>🗓️ 簽售時間軸</span>
+        <span id="channelTimelineCount" class="tree-node-count">0 筆</span>
+      </summary>
+      <div class="channel-timeline-body">
+        <div id="channelTimeline"></div>
+      </div>
+    </details>
   </section>
 
   <section id="page-buyer-orders" class="page">
@@ -160,6 +165,26 @@
       <input id="buyerBundleSearch" class="search-input" placeholder="搜尋購買人 / 群組名稱 / 通路" oninput="renderBuyerBundles()" />
       <div id="buyerBundleList"></div>
     </div>
+    <details class="card buyer-bundle-archive-section">
+      <summary class="buyer-bundle-archive-summary">
+        <span>🗄️ 已封存匯集訂單</span>
+        <span id="buyerBundleArchiveCount" class="tree-node-count">0 筆</span>
+      </summary>
+      <div class="buyer-bundle-archive-body">
+        <input id="buyerBundleArchiveSearch" class="search-input" placeholder="搜尋封存的購買人 / 群組名稱 / 通路" oninput="renderBuyerBundles()" />
+        <div id="buyerBundleArchiveList"></div>
+      </div>
+    </details>
+    <details class="card buyer-arrival-alert-section">
+      <summary class="buyer-arrival-alert-summary">
+        <span>🔔 全數到貨提醒</span>
+        <span id="buyerArrivalAlertCount" class="tree-node-count">0 組</span>
+      </summary>
+      <div class="buyer-arrival-alert-body">
+        <p class="muted">同一購買人的同一藝人通路全部到貨，但尚未下單與出貨時會顯示在這裡。</p>
+        <div id="buyerArrivalAlertList"></div>
+      </div>
+    </details>
     <details class="card buyer-delivery-stage-section">
       <summary class="delivery-stage-summary">
         <span>
@@ -259,6 +284,8 @@
             <li>訂單依購買人、藝人、通路與詳細訂單分層收合。</li>
             <li>離開訂單頁面後，所有 Tree View 會自動收起。</li>
             <li>可切換付款狀態，並勾選建立賣場、下單及出貨。</li>
+            <li>匯集訂單中的所有訂單出貨後，會自動移入「已封存匯集訂單」。</li>
+            <li>同一購買人的同一藝人通路全部到貨、但尚未下單與出貨時，會顯示到貨提醒。</li>
             <li>若姓名建議沒有被選取，系統會帶入第一位符合者並顯示警告符號。</li>
             <li>購買日期、簽售日期與賣貨便連結會跟通路訂單同步。</li>
             <li>可在頁面下方選取同一人的指定訂單，另外建立「單人多通路訂單」與專屬賣貨便連結。</li>

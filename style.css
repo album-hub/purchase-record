@@ -1302,6 +1302,16 @@ html[data-theme="sunrise"] .delivery-stage-order-info small {
   font-weight: 800;
 }
 
+.order-date-summary .arrival-status-badge.arrived {
+  color: #16733a;
+  background: #e5f7eb;
+}
+
+.order-date-summary .arrival-status-badge.not-arrived {
+  color: #9a5700;
+  background: #fff0d7;
+}
+
 .confirmation-list,
 .completion-groups {
   display: grid;
@@ -1755,6 +1765,85 @@ html[data-theme="sunrise"] .delivery-stage-order-info small {
 
 .buyer-bundle-body {
   padding: 0 12px 12px;
+}
+
+.buyer-bundle-archive-section,
+.buyer-arrival-alert-section,
+.channel-timeline-section {
+  overflow: hidden;
+}
+
+.buyer-bundle-archive-summary,
+.buyer-arrival-alert-summary,
+.channel-timeline-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  font-weight: 900;
+  list-style: none;
+}
+
+.buyer-bundle-archive-summary::-webkit-details-marker,
+.buyer-arrival-alert-summary::-webkit-details-marker,
+.channel-timeline-summary::-webkit-details-marker {
+  display: none;
+}
+
+.buyer-bundle-archive-summary::before,
+.buyer-arrival-alert-summary::before,
+.channel-timeline-summary::before {
+  content: "▶";
+  color: var(--blue);
+  transition: transform .18s ease;
+}
+
+.buyer-bundle-archive-section[open] > .buyer-bundle-archive-summary::before,
+.buyer-arrival-alert-section[open] > .buyer-arrival-alert-summary::before,
+.channel-timeline-section[open] > .channel-timeline-summary::before {
+  transform: rotate(90deg);
+}
+
+.buyer-bundle-archive-body,
+.buyer-arrival-alert-body,
+.channel-timeline-body {
+  padding-top: 12px;
+}
+
+.buyer-bundle-card.archived {
+  border-color: rgba(52, 199, 89, .35);
+  background: #f0fbf4;
+}
+
+.buyer-arrival-alert-section.has-alerts {
+  border-color: rgba(255, 149, 0, .5);
+  box-shadow: 0 0 0 2px rgba(255, 149, 0, .08);
+}
+
+#buyerArrivalAlertList {
+  display: grid;
+  gap: 10px;
+}
+
+.buyer-arrival-alert-item {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  margin-top: 10px;
+  border: 1px solid rgba(255, 149, 0, .35);
+  border-radius: 14px;
+  background: #fff8e8;
+}
+
+.buyer-arrival-alert-item strong {
+  color: #7a4200;
+}
+
+.buyer-arrival-alert-item span,
+.buyer-arrival-alert-item small {
+  color: #684f32;
+  overflow-wrap: anywhere;
 }
 
 .user-guide-body {
@@ -3249,6 +3338,92 @@ html[data-theme="sunrise"] details > summary {
 html[data-theme="sunrise"] code {
   color: #f3cb89;
   background: rgba(231, 189, 119, .1);
+}
+
+html[data-theme="sunrise"] .user-guide-body > details,
+html[data-theme="sunrise"] .confirmation-section {
+  color: #fff2e7;
+  border-color: rgba(231, 189, 119, .28);
+  background: rgba(18, 12, 11, .9);
+}
+
+html[data-theme="sunrise"] .user-guide-body > details > summary,
+html[data-theme="sunrise"] .confirmation-section > summary {
+  color: #ffe3ae;
+  background: rgba(231, 189, 119, .08);
+}
+
+html[data-theme="sunrise"] .user-guide-body li,
+html[data-theme="sunrise"] .confirmation-section p,
+html[data-theme="sunrise"] .confirmation-title span {
+  color: #e5cbbb;
+}
+
+html[data-theme="sunrise"] .confirmation-item {
+  color: #fff2e7;
+  border-color: rgba(231, 189, 119, .24);
+  background: rgba(33, 22, 19, .94);
+}
+
+html[data-theme="sunrise"] .confirmation-item.completed {
+  border-color: rgba(92, 194, 136, .42);
+  background: rgba(31, 74, 50, .38);
+}
+
+html[data-theme="sunrise"] .confirmation-title strong {
+  color: #ffe3ae;
+}
+
+html[data-theme="sunrise"] .confirmation-values span {
+  color: #f5dfd0;
+  border: 1px solid rgba(231, 189, 119, .14);
+  background: rgba(255, 255, 255, .07);
+}
+
+html[data-theme="sunrise"] .confirmation-btn {
+  color: #f5dfd0;
+  border: 1px solid rgba(231, 189, 119, .24);
+  background: rgba(255, 255, 255, .08);
+}
+
+html[data-theme="sunrise"] .confirmation-btn.done {
+  color: #d7f6e3;
+  border-color: rgba(92, 194, 136, .45);
+  background: rgba(61, 151, 101, .34);
+}
+
+html[data-theme="sunrise"] .buyer-bundle-card.archived {
+  border-color: rgba(92, 194, 136, .4);
+  background: rgba(31, 74, 50, .3);
+}
+
+html[data-theme="sunrise"] .buyer-arrival-alert-section.has-alerts {
+  border-color: rgba(240, 190, 101, .48);
+  box-shadow: 0 0 0 2px rgba(240, 190, 101, .08), 0 22px 54px rgba(0, 0, 0, .3);
+}
+
+html[data-theme="sunrise"] .buyer-arrival-alert-item {
+  border-color: rgba(240, 190, 101, .34);
+  background: rgba(73, 46, 23, .48);
+}
+
+html[data-theme="sunrise"] .buyer-arrival-alert-item strong {
+  color: #ffe3ae;
+}
+
+html[data-theme="sunrise"] .buyer-arrival-alert-item span,
+html[data-theme="sunrise"] .buyer-arrival-alert-item small {
+  color: #ebd0bf;
+}
+
+html[data-theme="sunrise"] .order-date-summary .arrival-status-badge.arrived {
+  color: #b9edcd;
+  background: rgba(61, 151, 101, .28);
+}
+
+html[data-theme="sunrise"] .order-date-summary .arrival-status-badge.not-arrived {
+  color: #f4c37e;
+  background: rgba(211, 139, 64, .22);
 }
 
 /* Rose-gold hero with understated animated particles */
