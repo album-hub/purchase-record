@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#17100f" />
   <title>Fansign Manager</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=6.0.1" />
 </head>
 <body>
 
@@ -136,24 +136,53 @@
   </section>
 
   <section id="page-channel-orders" class="page">
-    <div class="card">
-      <h2>通路訂單</h2>
-      <button class="primary-btn" onclick="openChannelOrderForm()">＋ 新增通路訂單</button>
-      <input id="channelOrderSearch" class="search-input" placeholder="搜尋藝人 / 通路 / 批次" oninput="renderChannelOrders()" />
-    </div>
-    <div id="channelOrderList"></div>
-    <details class="card channel-timeline-section">
-      <summary class="channel-timeline-summary">
-        <span>🗓️ 簽售時間軸</span>
-        <span id="channelTimelineCount" class="tree-node-count">0 筆</span>
-      </summary>
-      <div class="channel-timeline-body">
-        <div id="channelTimeline"></div>
+    <div id="channelArtistLandingView" class="channel-artist-view">
+      <div class="card">
+        <div class="section-heading-row">
+          <div>
+            <h2>藝人通路專區</h2>
+            <p class="muted">選擇藝人後，查看該藝人的通路訂單與簽售時間軸。</p>
+          </div>
+          <button class="primary-btn compact-action" onclick="openChannelOrderForm()">＋ 新增通路訂單</button>
+        </div>
+        <div id="channelArtistPortalList" class="section-portal-grid channel-artist-portal-grid"></div>
       </div>
-    </details>
+    </div>
+
+    <div id="channelArtistDetailView" class="channel-artist-view hidden">
+      <div class="card section-subview-header">
+        <button class="secondary-btn section-back-btn" data-channel-artist-back>← 返回藝人專區</button>
+        <div>
+          <h2 id="channelArtistDetailTitle">藝人通路訂單</h2>
+          <p class="muted">此處只顯示目前藝人的通路資料。</p>
+        </div>
+      </div>
+      <div class="card">
+        <button class="primary-btn" onclick="openChannelOrderForm()">＋ 新增通路訂單</button>
+        <input id="channelOrderSearch" class="search-input" placeholder="搜尋通路 / 批次 / 專輯類型" oninput="renderChannelOrders()" />
+      </div>
+      <div id="channelOrderList"></div>
+      <details class="card channel-timeline-section">
+        <summary class="channel-timeline-summary">
+          <span>🗓️ 簽售時間軸</span>
+          <span id="channelTimelineCount" class="tree-node-count">0 筆</span>
+        </summary>
+        <div class="channel-timeline-body">
+          <div id="channelTimeline"></div>
+        </div>
+      </details>
+    </div>
   </section>
 
   <section id="page-buyer-orders" class="page">
+    <div id="buyerOrderToolsView" class="buyer-order-view hidden">
+      <div class="card buyer-order-subview-header">
+        <button class="secondary-btn buyer-order-back-btn" data-buyer-order-view="main">← 返回訂單專區</button>
+        <div>
+          <h2>訂單管理專區</h2>
+          <p class="muted">管理匯集訂單、封存、到貨提醒與配送進度。</p>
+        </div>
+      </div>
     <div class="card buyer-bundle-section">
       <div class="section-heading-row">
         <div>
@@ -202,19 +231,49 @@
         <div id="buyerDeliveryStageList"></div>
       </div>
     </details>
-    <div class="card">
-      <h2>購買人訂單</h2>
-      <button class="primary-btn" onclick="openBuyerOrderForm()">＋ 新增購買人訂單</button>
-      <input id="buyerOrderSearch" class="search-input" placeholder="搜尋購買人 / 藝人 / 通路" oninput="renderBuyerOrders()" />
-      <div class="filter-row">
-        <button id="buyerFilterActive" class="filter-btn active" onclick="setBuyerOrderFilter('active')">進行中</button>
-        <button id="buyerFilterUnpaid" class="filter-btn" onclick="setBuyerOrderFilter('unpaid')">未付款</button>
-        <button id="buyerFilterPaid" class="filter-btn" onclick="setBuyerOrderFilter('paid')">已付款</button>
-        <button id="buyerFilterArchived" class="filter-btn" onclick="setBuyerOrderFilter('archived')">已封存</button>
-        <button id="buyerFilterAll" class="filter-btn" onclick="setBuyerOrderFilter('all')">全部</button>
+    </div>
+
+    <div id="buyerOrderMainView" class="buyer-order-view">
+      <div class="card">
+        <h2>訂單專區</h2>
+        <p class="muted">選擇要進入的訂單管理畫面。</p>
+        <div class="section-portal-grid buyer-order-portal-grid">
+          <button class="section-portal-btn" data-buyer-order-view="orders">
+            <span class="section-portal-icon">🧾</span>
+            <span><strong>購買人訂單專區</strong><small>新增、搜尋及管理每位購買人的訂單</small></span>
+            <span class="section-portal-arrow">→</span>
+          </button>
+          <button class="section-portal-btn" data-buyer-order-view="tools">
+            <span class="section-portal-icon">🧰</span>
+            <span><strong>訂單管理專區</strong><small>匯集訂單、到貨提醒與配送進度</small></span>
+            <span class="section-portal-arrow">→</span>
+          </button>
+        </div>
       </div>
     </div>
-    <div id="buyerOrderList"></div>
+
+    <div id="buyerOrderListView" class="buyer-order-view hidden">
+      <div class="card buyer-order-subview-header">
+        <button class="secondary-btn buyer-order-back-btn" data-buyer-order-view="main">← 返回訂單專區</button>
+        <div>
+          <h2>購買人訂單專區</h2>
+          <p class="muted">新增、搜尋及管理購買人訂單。</p>
+        </div>
+      </div>
+      <div class="card">
+        <h2>購買人訂單</h2>
+        <button class="primary-btn" onclick="openBuyerOrderForm()">＋ 新增購買人訂單</button>
+        <input id="buyerOrderSearch" class="search-input" placeholder="搜尋購買人 / 藝人 / 通路" oninput="renderBuyerOrders()" />
+        <div class="filter-row">
+          <button id="buyerFilterActive" class="filter-btn active" onclick="setBuyerOrderFilter('active')">進行中</button>
+          <button id="buyerFilterUnpaid" class="filter-btn" onclick="setBuyerOrderFilter('unpaid')">未付款</button>
+          <button id="buyerFilterPaid" class="filter-btn" onclick="setBuyerOrderFilter('paid')">已付款</button>
+          <button id="buyerFilterArchived" class="filter-btn" onclick="setBuyerOrderFilter('archived')">已封存</button>
+          <button id="buyerFilterAll" class="filter-btn" onclick="setBuyerOrderFilter('all')">全部</button>
+        </div>
+      </div>
+      <div id="buyerOrderList"></div>
+    </div>
   </section>
 
   <section id="page-search" class="page">
@@ -255,6 +314,7 @@
         <details>
           <summary>2. 通路訂單</summary>
           <ul>
+            <li>通路首頁會為每位藝人建立獨立入口，進入後只顯示該藝人的通路訂單與時間軸。</li>
             <li>通路訂單依「藝人 → 通路 → 批次」分類。</li>
             <li>總下單數會自動扣除已登記數量並顯示剩餘。</li>
             <li>購買日期可輸入兩筆，例如 <code>0812 0815</code>。</li>
@@ -281,10 +341,11 @@
         <details>
           <summary>4. 購買人訂單</summary>
           <ul>
+            <li>訂單首頁只保留「購買人訂單專區」與「訂單管理專區」兩個入口。</li>
             <li>訂單依購買人、藝人、通路與詳細訂單分層收合。</li>
             <li>離開訂單頁面後，所有 Tree View 會自動收起。</li>
             <li>可切換付款狀態，並勾選建立賣場、下單及出貨。</li>
-            <li>匯集訂單中的所有訂單出貨後，會自動移入「已封存匯集訂單」。</li>
+            <li>匯集訂單可用一個按鈕統一更改全部出貨狀態；全部出貨後會自動移入「已封存匯集訂單」。</li>
             <li>同一購買人的同一藝人通路全部到貨、但尚未下單與出貨時，會顯示到貨提醒。</li>
             <li>若姓名建議沒有被選取，系統會帶入第一位符合者並顯示警告符號。</li>
             <li>購買日期、簽售日期與賣貨便連結會跟通路訂單同步。</li>
@@ -626,7 +687,7 @@
 <script src="js/config.js"></script>
 <script src="js/utils.js"></script>
 <script src="js/theme-loader.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=6.0.1"></script>
 <script src="js/music-player.js"></script>
 </body>
 </html>

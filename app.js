@@ -56,6 +56,7 @@ const defaultData = {
 let db = loadData();
 let buyerOrderFilter = "active";
 let buyerDeliveryStageFilter = "market";
+let selectedChannelArtistId = "";
 
 function normalizeLoadedData(data) {
   data.appName = data.appName || APP_NAME;
@@ -608,6 +609,10 @@ function switchPage(page, btn) {
   const currentPage = document.querySelector(".page.active")?.id.replace(/^page-/, "") || "";
   if (currentPage === "buyer-orders" && page !== "buyer-orders") {
     localStorage.removeItem(BUYER_TREE_COLLAPSE_KEY);
+    setBuyerOrderSubview("main", false);
+  }
+  if (currentPage === "channel-orders" && page !== "channel-orders") {
+    setChannelArtistSubview("landing", false);
   }
 
   document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
@@ -616,6 +621,123 @@ function switchPage(page, btn) {
   btn.classList.add("active");
   renderAll();
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function setBuyerOrderSubview(view, shouldScroll = true) {
+  const mainView = document.getElementById("buyerOrderMainView");
+  const toolsView = document.getElementById("buyerOrderToolsView");
+  const listView = document.getElementById("buyerOrderListView");
+  if (!mainView || !toolsView || !listView) return;
+
+  mainView.classList.toggle("hidden", view !== "main");
+  toolsView.classList.toggle("hidden", view !== "tools");
+  listView.classList.toggle("hidden", view !== "orders");
+  if (shouldScroll) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function showBuyerOrderToolsView() {
+  setBuyerOrderSubview("tools");
+}
+
+function showBuyerOrderListView() {
+  setBuyerOrderSubview("orders");
+}
+
+function showBuyerOrderMainView() {
+  setBuyerOrderSubview("main");
+}
+
+function setChannelArtistSubview(view, shouldScroll = true) {
+  const landingView = document.getElementById("channelArtistLandingView");
+  const detailView = document.getElementById("channelArtistDetailView");
+  if (!landingView || !detailView) return;
+
+  const showDetail = view === "detail";
+  landingView.classList.toggle("hidden", showDetail);
+  detailView.classList.toggle("hidden", !showDetail);
+  if (!showDetail) selectedChannelArtistId = "";
+  if (shouldScroll) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function showChannelArtistView(artistId) {
+  const artist = byId("artists", artistId);
+  if (!artist) return;
+
+  selectedChannelArtistId = artistId;
+  const title = document.getElementById("channelArtistDetailTitle");
+  const search = document.getElementById("channelOrderSearch");
+  if (title) title.textContent = `${artist.name}｜通路訂單`;
+  if (search) search.value = "";
+  setChannelArtistSubview("detail", false);
+  renderChannelOrders();
+  renderChannelTimeline();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function showChannelArtistLandingView() {
+  const search = document.getElementById("channelOrderSearch");
+  if (search) search.value = "";
+  setChannelArtistSubview("landing");
+  renderChannelArtistPortals();
+}
+
+function renderChannelArtistPortals() {
+  const box = document.getElementById("channelArtistPortalList");
+  if (!box) return;
+
+  const preferredArtistOrder = [
+    ["GFRIEND", "女子親舊", "여자친구"],
+    ["VIVIZ", "비비지"],
+    ["SOWON", "소원", "김소정"],
+    ["YERIN", "예린"],
+    ["EUNHA", "은하"],
+    ["YUJU", "유주"],
+    ["SINB", "신비"],
+    ["UMJI", "엄지"]
+  ];
+  const getArtistOrder = name => {
+    const normalizedName = String(name || "").toUpperCase();
+    const index = preferredArtistOrder.findIndex(artistNames =>
+      artistNames.some(artistName => normalizedName.includes(artistName.toUpperCase()))
+    );
+    return index === -1 ? Number.MAX_SAFE_INTEGER : index;
+  };
+  const artists = [...db.artists].sort((a, b) => {
+    const orderDifference = getArtistOrder(a.name) - getArtistOrder(b.name);
+    return orderDifference || compareDisplayNames(a.name, b.name);
+  });
+  if (artists.length === 0) {
+    box.innerHTML = `<p class="muted">目前沒有藝人資料，請先到設定新增藝人。</p>`;
+    return;
+  }
+
+  box.innerHTML = artists.map(artist => {
+    const orders = db.channelOrders.filter(order => order.artistId === artist.id);
+    const unfinished = orders.filter(order => order.status !== "已完成").length;
+    return `
+      <button class="section-portal-btn" data-channel-artist-id="${escapeAttr(artist.id)}">
+        <span class="section-portal-icon">🎤</span>
+        <span>
+          <strong>${escapeHtml(artist.name)}</strong>
+          <small>${orders.length} 筆通路訂單${unfinished ? `｜${unfinished} 筆未完成` : "｜全部完成"}</small>
+        </span>
+        <span class="section-portal-arrow">→</span>
+      </button>
+    `;
+  }).join("");
+}
+
+function bindSubviewNavigationButtons() {
+  document.querySelectorAll("[data-buyer-order-view]").forEach(button => {
+    button.onclick = () => setBuyerOrderSubview(button.dataset.buyerOrderView || "main");
+  });
+
+  document.querySelectorAll("[data-channel-artist-id]").forEach(button => {
+    button.onclick = () => showChannelArtistView(button.dataset.channelArtistId || "");
+  });
+
+  const channelBackButton = document.querySelector("[data-channel-artist-back]");
+  if (channelBackButton) channelBackButton.onclick = showChannelArtistLandingView;
 }
 
 function addMaster(collection, inputId) {
@@ -842,10 +964,11 @@ function closeModal() {
 
 function openChannelOrderForm(editId = "") {
   const order = db.channelOrders.find(o => o.id === editId) || {};
+  const initialArtistId = order.artistId || selectedChannelArtistId;
   openModal(editId ? "編輯通路訂單" : "新增通路訂單", `
     <div class="form-field">
       <label>藝人</label>
-      <select id="coArtist">${optionList("artists", order.artistId)}</select>
+      <select id="coArtist">${optionList("artists", initialArtistId)}</select>
     </div>
     <div class="form-field">
       <label>通路</label>
@@ -1269,6 +1392,7 @@ function renderChannelOrders() {
   if (!box) return;
 
   const filtered = db.channelOrders
+    .filter(order => !selectedChannelArtistId || order.artistId === selectedChannelArtistId)
     .filter(order => includesText(channelOrderSearchText(order), q))
     .sort((a, b) => compareDisplayNames(channelOrderLabel(a), channelOrderLabel(b)));
 
@@ -2419,13 +2543,13 @@ function toggleDeliveryStep(id, step) {
   if (step === "shipped" && delivery.shipped) openCompletionAssignmentPrompt();
 }
 
-function renderDeliveryChecklist(order, compact = false) {
+function renderDeliveryChecklist(order, compact = false, hideShipped = false) {
   const state = deliveryState(order);
   const labels = [
     ["market", "建立賣場"],
     ["ordered", "下單"],
     ["shipped", "出貨"]
-  ];
+  ].filter(([key]) => !hideShipped || key !== "shipped");
 
   return `
     <div class="delivery-checklist">
@@ -2619,6 +2743,37 @@ function isBuyerBundleArchived(bundle) {
   return orders.length > 0 && orders.every(order => deliveryState(order).shipped);
 }
 
+function setBuyerBundleShipped(bundleId, shipped) {
+  const bundle = byId("buyerBundles", bundleId);
+  const orders = buyerBundleOrders(bundle);
+  if (!bundle || orders.length === 0) return;
+
+  orders.forEach(order => {
+    const delivery = ensureDelivery(order);
+    delivery.shipped = Boolean(shipped);
+    order.shipped = Boolean(shipped);
+    order.updatedAt = now();
+  });
+
+  bundle.updatedAt = now();
+  saveData();
+  renderAll();
+  if (shipped) openCompletionAssignmentPrompt();
+}
+
+function renderBuyerBundleShippingControl(bundle, orders) {
+  const shippedCount = orders.filter(order => deliveryState(order).shipped).length;
+  const allShipped = orders.length > 0 && shippedCount === orders.length;
+  return `
+    <div class="buyer-bundle-shipping-control">
+      <span>出貨進度：${shippedCount} / ${orders.length} 筆</span>
+      <button class="${allShipped ? "secondary-btn" : "primary-btn"}" onclick="setBuyerBundleShipped('${bundle.id}', ${allShipped ? "false" : "true"})">
+        ${allShipped ? "↩️ 統一取消出貨" : "📦 統一標記已出貨"}
+      </button>
+    </div>
+  `;
+}
+
 function openBuyerBundleForm() {
   const buyerIds = [...new Set(db.buyerOrders
     .filter(order => !isBuyerOrderArchived(order))
@@ -2775,7 +2930,8 @@ function renderBuyerBundles() {
       <div class="buyer-bundle-body">
         ${archived ? `<p class="archived-note">所有匯集訂單皆已出貨，已自動封存。</p>` : ""}
         ${renderBuyerBundleMarketButton(bundle)}
-        <div class="tree-order-wrap">${orders.map(order => renderBuyerOrderCard(order, true)).join("")}</div>
+        ${renderBuyerBundleShippingControl(bundle, orders)}
+        <div class="tree-order-wrap">${orders.map(order => renderBuyerOrderCard(order, true, true)).join("")}</div>
         <button class="danger-btn" onclick="deleteBuyerBundle('${bundle.id}')">刪除匯集訂單</button>
       </div>
     </details>
@@ -2850,7 +3006,7 @@ function renderBuyerArrivalAlerts() {
   `).join("") : `<p class="muted">目前沒有需要提醒的訂單。</p>`;
 }
 
-function renderBuyerOrderCard(order, compact = false) {
+function renderBuyerOrderCard(order, compact = false, hideShipped = false) {
   const co = byId("channelOrders", order.channelOrderId);
 
   return `
@@ -2870,7 +3026,7 @@ function renderBuyerOrderCard(order, compact = false) {
       </div>
 
       <strong>配送流程</strong>
-      ${renderDeliveryChecklist(order)}
+      ${renderDeliveryChecklist(order, false, hideShipped)}
 
       ${isBuyerOrderArchived(order) ? `<p class="archived-note">已付款且配送流程完成，已進入封存</p>` : ""}
       ${order.note ? `<p class="muted">備註：${escapeHtml(order.note)}</p>` : ""}
@@ -3399,6 +3555,7 @@ function renderChannelTimeline() {
   if (!box) return;
 
   const orders = [...db.channelOrders]
+    .filter(order => !selectedChannelArtistId || order.artistId === selectedChannelArtistId)
     .filter(o => o.fansignDate)
     .sort((a, b) => `${a.fansignDate} ${a.fansignTime}`.localeCompare(`${b.fansignDate} ${b.fansignTime}`));
 
@@ -3838,6 +3995,7 @@ function renderAll() {
   }
 
   try {
+    renderChannelArtistPortals();
     renderChannelOrders();
     renderBuyerOrders();
     renderBuyerBundles();
@@ -3852,6 +4010,7 @@ function renderAll() {
     console.warn("render page error", error);
   }
 
+  bindSubviewNavigationButtons();
   saveData();
 }
 
