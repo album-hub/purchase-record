@@ -70,11 +70,15 @@ function testData() {
     artists: [{ id: "artist-1", name: "Yerin" }],
     channels: [{ id: "channel-1", name: "A通路" }, { id: "channel-2", name: "B通路" }],
     albumTypes: [],
+    albumVersions: [
+      { id: "version-jewel", name: "Jewel Case" },
+      { id: "version-photo", name: "Photobook" }
+    ],
     batches: [],
     buyers: [{ id: "buyer-1", name: "小明" }],
     channelOrders: [
-      { id: "channel-order-1", artistId: "artist-1", channelId: "channel-1", status: "已到貨" },
-      { id: "channel-order-2", artistId: "artist-1", channelId: "channel-2", status: "已完成" }
+      { id: "channel-order-1", artistId: "artist-1", channelId: "channel-1", albumVersionId: "version-jewel", batch: "第一批", status: "已到貨" },
+      { id: "channel-order-2", artistId: "artist-1", channelId: "channel-2", albumVersionId: "version-photo", batch: "第二批", status: "已完成" }
     ],
     buyerOrders: [
       { id: "buyer-order-1", buyerId: "buyer-1", channelOrderId: "channel-order-1", qty: 1, amount: 200, paid: true, delivery: { market: false, ordered: false, shipped: false } },
@@ -185,4 +189,70 @@ test("buyer bundle ordered status updates every original order", () => {
 
   vm.runInContext("setBuyerBundleOrdered('bundle-1', false);", context);
   assert.deepEqual(JSON.parse(vm.runInContext("JSON.stringify(db.buyerOrders.map(order => order.delivery.ordered))", context)), [false, false]);
+});
+
+test("ready-to-ship packing totals shrink when a single order is packed", () => {
+  const context = createContext();
+  const data = testData();
+  data.buyerOrders.forEach(order => { order.delivery.market = true; });
+  const ids = [
+    "readyShippingPortalCount", "readyPackingList", "readyPackedList", "readyShippingPackingSummary",
+    "readyShippingSearch", "readyShippingSummaryCount", "readyPackingCount", "readyPackedCount"
+  ];
+  ids.forEach(id => context.__elements.set(id, { innerHTML: "", textContent: "", value: "" }));
+  context.__testDb = structuredClone(data);
+  vm.runInContext("db = normalizeLoadedData(__testDb); saveData = () => {}; renderAll = () => renderReadyShipping(); renderReadyShipping();", context);
+  assert.equal(context.__elements.get("readyShippingSummaryCount").textContent, "3 張");
+  assert.match(context.__elements.get("readyShippingPackingSummary").innerHTML, /Jewel Case/);
+  assert.match(context.__elements.get("readyShippingPackingSummary").innerHTML, /Photobook/);
+
+  vm.runInContext("setBuyerOrderPacked('buyer-order-1', true);", context);
+  assert.equal(context.__elements.get("readyShippingSummaryCount").textContent, "2 張");
+  assert.equal(context.__elements.get("readyPackingCount").textContent, "1 組");
+  assert.equal(context.__elements.get("readyPackedCount").textContent, "1 組");
+});
+
+test("ready-to-ship workspace shows a bundle once instead of duplicating its orders", () => {
+  const context = createContext();
+  const data = testData();
+  data.buyerOrders.forEach(order => { order.delivery.market = true; });
+  data.buyerBundles.push({
+    id: "bundle-1",
+    buyerId: "buyer-1",
+    name: "小明多通路",
+    buyerOrderIds: ["buyer-order-1", "buyer-order-2"]
+  });
+  context.__testDb = structuredClone(data);
+  vm.runInContext("db = normalizeLoadedData(__testDb);", context);
+  const items = JSON.parse(vm.runInContext("JSON.stringify(readyShippingItems().map(item => ({ type: item.type, count: item.orders.length })))", context));
+  assert.deepEqual(items, [{ type: "bundle", count: 2 }]);
+});
+
+test("shipped legacy orders migrate as already packed", () => {
+  const context = createContext();
+  const data = testData();
+  data.buyerOrders[0].shipped = true;
+  data.buyerOrders[0].delivery = { market: true, ordered: true, shipped: true };
+  context.__testDb = structuredClone(data);
+  assert.equal(vm.runInContext("normalizeLoadedData(__testDb).buyerOrders[0].delivery.packed", context), true);
+});
+
+test("album version can be applied only to manually selected channel orders", () => {
+  const context = createContext();
+  const data = testData();
+  data.albumTypes = [{ id: "type-1", name: "一般版" }];
+  data.channelOrders = [
+    { id: "co-1", artistId: "artist-1", channelId: "channel-1", albumTypeId: "type-1", albumVersionId: "version-photo", batch: "第一批" },
+    { id: "co-2", artistId: "artist-1", channelId: "channel-2", albumTypeId: "type-1", albumVersionId: "", batch: "第一批" },
+    { id: "co-3", artistId: "artist-1", channelId: "channel-2", albumTypeId: "type-1", albumVersionId: "version-photo", batch: "第二批" }
+  ];
+  context.__testDb = structuredClone(data);
+  const result = vm.runInContext(`
+    db = __testDb;
+    JSON.stringify(applyAlbumVersionToOrders(["co-1", "co-3"], "version-jewel"));
+  `, context);
+
+  assert.deepEqual(JSON.parse(result), { selected: 2, changed: 2 });
+  const versions = JSON.parse(vm.runInContext("JSON.stringify(db.channelOrders.map(order => order.albumVersionId))", context));
+  assert.deepEqual(versions, ["version-jewel", "", "version-jewel"]);
 });

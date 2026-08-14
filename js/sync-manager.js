@@ -90,7 +90,7 @@
   function hasMeaningfulLocalData(data = localData()) {
     try {
       if (typeof defaultData === "undefined") {
-        return ["buyers", "channelOrders", "buyerOrders", "buyerBundles", "completionGroups"]
+        return ["albumVersions", "buyers", "channelOrders", "buyerOrders", "buyerBundles", "completionGroups"]
           .some(key => Array.isArray(data?.[key]) && data[key].length > 0);
       }
       return serialize(withoutVolatileFields(data)) !== serialize(withoutVolatileFields(defaultData));

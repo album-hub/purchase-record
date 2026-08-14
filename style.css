@@ -1679,6 +1679,20 @@ html[data-theme="sunrise"] .delivery-stage-order-info small {
   flex: 0 0 auto;
 }
 
+.section-heading-actions,
+.channel-order-action-row {
+  display: flex;
+  gap: 8px;
+}
+
+.channel-order-action-row {
+  margin-bottom: 10px;
+}
+
+.channel-order-action-row button {
+  flex: 1;
+}
+
 .buyer-bundle-section {
   margin-top: 16px;
 }
@@ -1741,6 +1755,54 @@ html[data-theme="sunrise"] .delivery-stage-order-info small {
 .buyer-order-portal-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+
+.bulk-version-toolbar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: center;
+  margin: 10px 0;
+}
+
+.bulk-version-toolbar button {
+  margin: 0;
+}
+
+.bulk-version-toolbar strong {
+  grid-column: 1 / -1;
+  color: var(--muted);
+}
+
+.bulk-version-list {
+  display: grid;
+  gap: 8px;
+  max-height: 42vh;
+  overflow-y: auto;
+  margin-bottom: 14px;
+  padding-right: 4px;
+}
+
+.bulk-version-choice {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+}
+
+.bulk-version-choice input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+}
+
+.buyer-order-portal-grid .section-portal-btn:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .channel-artist-portal-grid .section-portal-btn,
@@ -1922,6 +1984,167 @@ html[data-theme="sunrise"] .delivery-stage-order-info small {
   background: #f7f7f9;
 }
 
+.packing-summary-card {
+  overflow: hidden;
+}
+
+.packing-overview-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.packing-overview-stats > div {
+  display: grid;
+  gap: 3px;
+  padding: 10px;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(0, 122, 255, .06);
+}
+
+.packing-overview-stats strong {
+  font-size: 22px;
+}
+
+.packing-overview-stats span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.packing-summary-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.packing-summary-columns section {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .48);
+}
+
+.packing-summary-columns h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.packing-summary-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+
+.packing-summary-row span {
+  min-width: 0;
+  color: var(--text);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.packing-summary-row strong {
+  flex: 0 0 auto;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.packing-note-alert {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 149, 0, .34);
+  border-radius: 12px;
+  background: rgba(255, 149, 0, .08);
+}
+
+.packing-note-alert summary {
+  cursor: pointer;
+  font-weight: 900;
+}
+
+.packing-note-alert p {
+  margin: 8px 0 0;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.ready-shipping-section > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  font-weight: 900;
+}
+
+.ready-shipping-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.ready-shipping-card {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #f7f7f9;
+}
+
+.ready-shipping-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.ready-shipping-card-heading strong,
+.ready-shipping-card-heading small {
+  display: block;
+}
+
+.ready-shipping-card-heading small {
+  margin-top: 4px;
+  color: var(--muted);
+}
+
+.ready-shipping-order-lines {
+  display: grid;
+  gap: 7px;
+  margin: 10px 0;
+}
+
+.ready-shipping-order-lines > div {
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .52);
+}
+
+.ready-shipping-order-lines small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+}
+
+.ready-shipping-actions {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.ready-shipping-actions button {
+  flex: 1 1 0;
+  width: auto;
+  margin: 0;
+}
+
 .buyer-bundle-card > summary {
   display: flex;
   justify-content: space-between;
@@ -2030,6 +2253,24 @@ html[data-theme="sunrise"] .delivery-stage-order-info small {
     min-height: 46px;
     padding: 7px 3px;
     font-size: 11px;
+  }
+
+  .packing-summary-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .packing-overview-stats strong {
+    font-size: 18px;
+  }
+
+  .ready-shipping-card-heading,
+  .ready-shipping-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .ready-shipping-actions button {
+    width: 100%;
   }
 }
 
@@ -2193,6 +2434,12 @@ html[data-theme="sunrise"] .delivery-stage-order-info small {
 
   .section-heading-row {
     display: block;
+  }
+
+  .section-heading-actions,
+  .channel-order-action-row {
+    display: grid;
+    grid-template-columns: 1fr;
   }
 
   .compact-action {
@@ -3713,6 +3960,8 @@ html[data-theme="sunrise"] .stat-card,
 html[data-theme="sunrise"] .tree-node,
 html[data-theme="sunrise"] .tree-detail-card,
 html[data-theme="sunrise"] .buyer-bundle-card,
+html[data-theme="sunrise"] .ready-shipping-card,
+html[data-theme="sunrise"] .packing-summary-columns section,
 html[data-theme="sunrise"] .confirmation-card,
 html[data-theme="sunrise"] .completion-tree-group,
 html[data-theme="sunrise"] .backup-item {
@@ -3768,8 +4017,22 @@ html[data-theme="sunrise"] .completion-order-row small {
 }
 
 html[data-theme="sunrise"] .buyer-bundle-choice input[type="checkbox"],
-html[data-theme="sunrise"] .completion-selector input[type="checkbox"] {
+html[data-theme="sunrise"] .completion-selector input[type="checkbox"],
+html[data-theme="sunrise"] .bulk-version-choice input[type="checkbox"] {
   accent-color: #e4b86f;
+}
+
+html[data-theme="sunrise"] .bulk-version-choice {
+  background: rgba(22, 15, 14, .9);
+  border-color: rgba(228, 184, 111, .24);
+}
+
+html[data-theme="sunrise"] .bulk-version-choice .channel-order-identity strong {
+  color: #ffe3ae;
+}
+
+html[data-theme="sunrise"] .bulk-version-choice .channel-order-identity span {
+  color: #d8b8a8;
 }
 
 html[data-theme="sunrise"] .muted,

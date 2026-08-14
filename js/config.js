@@ -5,8 +5,8 @@
 //
 
 const APP_NAME = "Fansign_Manager";
-const APP_VERSION = "6.1.5";
-const APP_SCHEMA = 7;
+const APP_VERSION = "6.2.0";
+const APP_SCHEMA = 8;
 
 const STORAGE_KEY = "fansign_manager_v3";
 const BACKUP_KEY = "fansign_manager_v3_backups";

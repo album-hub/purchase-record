@@ -44,6 +44,10 @@ const defaultData = {
     { id: "type_2", name: "線下", note: "", createdAt: now(), updatedAt: now() },
     { id: "type_3", name: "特別版", note: "", createdAt: now(), updatedAt: now() }
   ],
+  albumVersions: [
+    { id: "version_1", name: "Jewel Case", note: "", createdAt: now(), updatedAt: now() },
+    { id: "version_2", name: "Photobook", note: "", createdAt: now(), updatedAt: now() }
+  ],
   batches: [],
   buyers: [],
   channelOrders: [],
@@ -57,6 +61,7 @@ let db = loadData();
 let buyerOrderFilter = "active";
 let buyerDeliveryStageFilter = "market";
 let selectedChannelArtistId = "";
+let bulkAlbumVersionSelectedIds = new Set();
 
 function normalizeLoadedData(data) {
   data.appName = data.appName || APP_NAME;
@@ -99,6 +104,14 @@ function normalizeLoadedData(data) {
     updatedAt: item.updatedAt || now()
   }));
 
+  data.albumVersions = (data.albumVersions || []).map(item => ({
+    id: item.id || uid("albumVersion"),
+    name: item.name || "未命名版本",
+    note: item.note || "",
+    createdAt: item.createdAt || now(),
+    updatedAt: item.updatedAt || now()
+  }));
+
   const savedBatches = (data.batches || []).map(item => ({
     id: item.id || uid("batch"),
     name: item.name || "未命名批次",
@@ -124,6 +137,7 @@ function normalizeLoadedData(data) {
 
   data.channelOrders = (data.channelOrders || []).map(order => ({
     ...order,
+    albumVersionId: order.albumVersionId || "",
     marketUrl: normalizeExternalUrl(order.marketUrl || "")
   }));
 
@@ -147,6 +161,7 @@ function normalizeLoadedData(data) {
       delivery: {
         market: Boolean(order.delivery?.market),
         ordered: Boolean(order.delivery?.ordered),
+        packed: Boolean(order.delivery?.packed || shipped),
         shipped
       },
       note: order.note || "",
@@ -629,11 +644,14 @@ function setBuyerOrderSubview(view, shouldScroll = true) {
   const mainView = document.getElementById("buyerOrderMainView");
   const toolsView = document.getElementById("buyerOrderToolsView");
   const listView = document.getElementById("buyerOrderListView");
-  if (!mainView || !toolsView || !listView) return;
+  const shippingView = document.getElementById("buyerOrderShippingView");
+  if (!mainView || !toolsView || !listView || !shippingView) return;
 
   mainView.classList.toggle("hidden", view !== "main");
   toolsView.classList.toggle("hidden", view !== "tools");
   listView.classList.toggle("hidden", view !== "orders");
+  shippingView.classList.toggle("hidden", view !== "shipping");
+  if (view === "shipping") renderReadyShipping();
   if (shouldScroll) window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -813,6 +831,7 @@ function isMasterUsed(collection, id) {
   if (collection === "artists") return db.channelOrders.some(o => o.artistId === id);
   if (collection === "channels") return db.channelOrders.some(o => o.channelId === id);
   if (collection === "albumTypes") return db.channelOrders.some(o => o.albumTypeId === id);
+  if (collection === "albumVersions") return db.channelOrders.some(o => o.albumVersionId === id);
   if (collection === "buyers") return db.buyerOrders.some(o => o.buyerId === id);
   if (collection === "batches") {
     const batch = byId("batches", id);
@@ -876,6 +895,10 @@ function optionList(collection, selectedId = "") {
   return [...db[collection]].sort((a, b) => compareDisplayNames(a.name, b.name)).map(item => `
     <option value="${item.id}" ${item.id === selectedId ? "selected" : ""}>${escapeHtml(item.name)}</option>
   `).join("");
+}
+
+function albumVersionOptionList(selectedId = "") {
+  return `<option value="">未設定版本</option>${optionList("albumVersions", selectedId)}`;
 }
 
 function batchOptionList(selectedName = "") {
@@ -970,7 +993,7 @@ function openChannelOrderForm(editId = "") {
   openModal(editId ? "編輯通路訂單" : "新增通路訂單", `
     <div class="form-field">
       <label>藝人</label>
-      <select id="coArtist">${optionList("artists", initialArtistId)}</select>
+      <select id="coArtist" onchange="autofillChannelOrderVersion()">${optionList("artists", initialArtistId)}</select>
     </div>
     <div class="form-field">
       <label>通路</label>
@@ -982,11 +1005,15 @@ function openChannelOrderForm(editId = "") {
     </div>
     <div class="form-field">
       <label>專輯類型</label>
-      <select id="coType">${optionList("albumTypes", order.albumTypeId)}</select>
+      <select id="coType" onchange="autofillChannelOrderVersion()">${optionList("albumTypes", order.albumTypeId)}</select>
+    </div>
+    <div class="form-field">
+      <label>專輯版本</label>
+      <select id="coVersion">${albumVersionOptionList(order.albumVersionId || "")}</select>
     </div>
     <div class="form-field">
       <label>批次名稱</label>
-      <select id="coBatch">${batchOptionList(order.batch || "")}</select>
+      <select id="coBatch" onchange="autofillChannelOrderVersion()">${batchOptionList(order.batch || "")}</select>
     </div>
     <div class="quick-date-panel">
       <strong>快速日期（年度自動使用今年）</strong>
@@ -1047,6 +1074,139 @@ function openChannelOrderForm(editId = "") {
   `);
 }
 
+function matchingAlbumVersionOrders(artistId, albumTypeId, batch) {
+  if (!artistId || !albumTypeId || !String(batch || "").trim()) return [];
+  return db.channelOrders.filter(order =>
+    order.artistId === artistId &&
+    order.albumTypeId === albumTypeId &&
+    sameText(order.batch, batch)
+  );
+}
+
+function suggestedAlbumVersionId(artistId, albumTypeId, batch) {
+  return [...matchingAlbumVersionOrders(artistId, albumTypeId, batch)]
+    .filter(order => order.albumVersionId)
+    .sort((a, b) => String(b.updatedAt || b.createdAt || "").localeCompare(String(a.updatedAt || a.createdAt || "")))[0]?.albumVersionId || "";
+}
+
+function applyAlbumVersionToOrders(orderIds, albumVersionId) {
+  const selectedIds = new Set(orderIds || []);
+  let changed = 0;
+  db.channelOrders.forEach(order => {
+    if (!selectedIds.has(order.id)) return;
+    if ((order.albumVersionId || "") === albumVersionId) return;
+    order.albumVersionId = albumVersionId;
+    order.updatedAt = now();
+    changed += 1;
+  });
+  return { selected: selectedIds.size, changed };
+}
+
+function channelOrderVersionFormValues() {
+  return {
+    artistId: document.getElementById("coArtist")?.value || "",
+    albumTypeId: document.getElementById("coType")?.value || "",
+    batch: document.getElementById("coBatch")?.value || "",
+    albumVersionId: document.getElementById("coVersion")?.value || ""
+  };
+}
+
+function autofillChannelOrderVersion() {
+  const values = channelOrderVersionFormValues();
+  const versionSelect = document.getElementById("coVersion");
+  if (!versionSelect) return;
+  const suggestion = suggestedAlbumVersionId(values.artistId, values.albumTypeId, values.batch);
+  if (suggestion) versionSelect.value = suggestion;
+}
+
+function bulkAlbumVersionCandidateOrders() {
+  const artistId = document.getElementById("bulkVersionArtist")?.value || "";
+  const query = document.getElementById("bulkVersionSearch")?.value.trim() || "";
+  return db.channelOrders
+    .filter(order => (!artistId || order.artistId === artistId) && includesText(channelOrderLabel(order), query))
+    .sort((a, b) => compareDisplayNames(channelOrderLabel(a), channelOrderLabel(b)));
+}
+
+function openBulkAlbumVersionForm(initialArtistId = selectedChannelArtistId) {
+  bulkAlbumVersionSelectedIds = new Set();
+  openModal("批量修改專輯版本", `
+    <div class="form-field">
+      <label>篩選藝人</label>
+      <select id="bulkVersionArtist" onchange="renderBulkAlbumVersionOrders()">
+        <option value="">全部藝人</option>
+        ${optionList("artists", initialArtistId)}
+      </select>
+    </div>
+    <div class="form-field">
+      <label>搜尋通路訂單</label>
+      <input id="bulkVersionSearch" placeholder="搜尋通路、批次、專輯類型或版本" oninput="renderBulkAlbumVersionOrders()">
+    </div>
+    <div class="bulk-version-toolbar">
+      <button type="button" class="secondary-btn" onclick="selectAllBulkAlbumVersionOrders()">全選目前結果</button>
+      <button type="button" class="secondary-btn" onclick="clearBulkAlbumVersionOrders()">清除選取</button>
+      <strong id="bulkVersionSelectedCount">已選 0 筆</strong>
+    </div>
+    <div id="bulkVersionOrderList" class="bulk-version-list"></div>
+    <div class="form-field">
+      <label>套用的專輯版本</label>
+      <select id="bulkVersionTarget">${albumVersionOptionList("")}</select>
+    </div>
+    <button class="primary-btn" onclick="saveBulkAlbumVersionOrders()">套用至已選訂單</button>
+  `);
+  renderBulkAlbumVersionOrders();
+}
+
+function renderBulkAlbumVersionOrders() {
+  const list = document.getElementById("bulkVersionOrderList");
+  if (!list) return;
+  const orders = bulkAlbumVersionCandidateOrders();
+  list.innerHTML = orders.length ? orders.map(order => `
+    <label class="bulk-version-choice">
+      <input type="checkbox" value="${order.id}" ${bulkAlbumVersionSelectedIds.has(order.id) ? "checked" : ""} onchange="toggleBulkAlbumVersionOrder('${order.id}', this.checked)">
+      <span>${channelOrderIdentityHtml(order)}</span>
+    </label>
+  `).join("") : `<p class="muted">沒有符合的通路訂單。</p>`;
+  updateBulkAlbumVersionSelectedCount();
+}
+
+function toggleBulkAlbumVersionOrder(orderId, checked) {
+  if (checked) bulkAlbumVersionSelectedIds.add(orderId);
+  else bulkAlbumVersionSelectedIds.delete(orderId);
+  updateBulkAlbumVersionSelectedCount();
+}
+
+function selectAllBulkAlbumVersionOrders() {
+  bulkAlbumVersionCandidateOrders().forEach(order => bulkAlbumVersionSelectedIds.add(order.id));
+  renderBulkAlbumVersionOrders();
+}
+
+function clearBulkAlbumVersionOrders() {
+  bulkAlbumVersionSelectedIds.clear();
+  renderBulkAlbumVersionOrders();
+}
+
+function updateBulkAlbumVersionSelectedCount() {
+  const count = document.getElementById("bulkVersionSelectedCount");
+  if (count) count.textContent = `已選 ${bulkAlbumVersionSelectedIds.size} 筆`;
+}
+
+function saveBulkAlbumVersionOrders() {
+  const orderIds = [...bulkAlbumVersionSelectedIds].filter(id => byId("channelOrders", id));
+  if (orderIds.length === 0) {
+    alert("請至少選取一筆通路訂單");
+    return;
+  }
+  const albumVersionId = document.getElementById("bulkVersionTarget")?.value || "";
+  const versionName = albumVersionId ? nameOf("albumVersions", albumVersionId) : "未設定版本";
+  if (!confirm(`確定把 ${orderIds.length} 筆已選訂單改成「${versionName}」嗎？`)) return;
+
+  const result = applyAlbumVersionToOrders(orderIds, albumVersionId);
+  if (result.changed > 0) saveData();
+  closeModal();
+  renderAll();
+  alert(result.changed > 0 ? `已更新 ${result.changed} 筆通路訂單` : "已選訂單原本就是相同版本");
+}
+
 function saveChannelOrder(editId = "") {
   const rawMarketUrl = document.getElementById("coMarketUrl")?.value || "";
   const marketUrl = normalizeExternalUrl(rawMarketUrl);
@@ -1070,6 +1230,7 @@ function saveChannelOrder(editId = "") {
     channelId: document.getElementById("coChannel").value,
     marketUrl,
     albumTypeId: document.getElementById("coType").value,
+    albumVersionId: document.getElementById("coVersion")?.value || "",
     batch: document.getElementById("coBatch").value,
     orderStartDate: quickPurchaseRaw ? (quickPurchaseDates[0] || "") : (document.getElementById("coOrderStartDate")?.value || ""),
     orderStartTime: document.getElementById("coOrderStartTime")?.value || "",
@@ -1094,6 +1255,7 @@ function saveChannelOrder(editId = "") {
     o.artistId === data.artistId &&
     o.channelId === data.channelId &&
     o.albumTypeId === data.albumTypeId &&
+    (o.albumVersionId || "") === data.albumVersionId &&
     sameText(o.batch, data.batch) &&
     o.fansignDate === data.fansignDate &&
     o.fansignTime === data.fansignTime
@@ -1143,7 +1305,8 @@ function orderPeriodText(order) {
 }
 
 function channelOrderLabel(order) {
-  return `${nameOf("artists", order.artistId)}｜${channelDisplayName(order.channelId)}｜${nameOf("albumTypes", order.albumTypeId)}｜${order.batch}${order.orderStartDate || order.orderEndDate ? "｜下單 " + orderPeriodText(order) : ""}${order.fansignDate ? "｜簽售 " + order.fansignDate : ""}${order.fansignTime ? " " + order.fansignTime : ""}`;
+  const version = order.albumVersionId ? nameOf("albumVersions", order.albumVersionId) : "未設定版本";
+  return `${nameOf("artists", order.artistId)}｜${channelDisplayName(order.channelId)}｜${nameOf("albumTypes", order.albumTypeId)}｜${version}｜${order.batch}${order.orderStartDate || order.orderEndDate ? "｜下單 " + orderPeriodText(order) : ""}${order.fansignDate ? "｜簽售 " + order.fansignDate : ""}${order.fansignTime ? " " + order.fansignTime : ""}`;
 }
 
 function channelOrderIdentityHtml(order) {
@@ -1154,7 +1317,7 @@ function channelOrderIdentityHtml(order) {
   return `
     <div class="channel-order-identity">
       <strong>🏪 通路：${escapeHtml(channelDisplayName(order.channelId))}</strong>
-      <span>🎤 ${escapeHtml(nameOf("artists", order.artistId))}｜📦 ${escapeHtml(order.batch || "未設定批次")}｜💿 ${escapeHtml(nameOf("albumTypes", order.albumTypeId))}</span>
+      <span>🎤 ${escapeHtml(nameOf("artists", order.artistId))}｜📦 ${escapeHtml(order.batch || "未設定批次")}｜💿 ${escapeHtml(nameOf("albumTypes", order.albumTypeId))}｜📚 ${escapeHtml(order.albumVersionId ? nameOf("albumVersions", order.albumVersionId) : "未設定版本")}</span>
     </div>
   `;
 }
@@ -1164,6 +1327,7 @@ function channelOrderShort(order) {
     artist: nameOf("artists", order.artistId),
     channel: channelDisplayName(order.channelId),
     type: nameOf("albumTypes", order.albumTypeId),
+    version: order.albumVersionId ? nameOf("albumVersions", order.albumVersionId) : "未設定版本",
     batch: order.batch,
     orderPeriod: orderPeriodText(order),
     date: order.fansignDate || "未設定日期",
@@ -1248,7 +1412,7 @@ function renderSingleChannelOrderCard(order, compact = false) {
     <div class="order-card ${compact ? "compact-order-card" : ""}">
       <div class="order-title">📦 ${escapeHtml(info.batch)}</div>
       <div class="order-subtitle">
-        💿 ${escapeHtml(info.type)}<br>
+        💿 ${escapeHtml(info.type)}｜📚 ${escapeHtml(info.version)}<br>
         📅 ${escapeHtml(info.date)} ${escapeHtml(info.time)}
       </div>
 
@@ -2177,7 +2341,7 @@ function createQuickAddOrders(keepOpen = false) {
       buyerNeedsConfirmation: resolvedBuyer.needsConfirmation,
       buyerInputText: resolvedBuyer.inputText,
       shipped: false,
-      delivery: { market: false, ordered: false, shipped: false },
+      delivery: { market: false, ordered: false, packed: false, shipped: false },
       note: row.note || "",
       createdAt: now(),
       updatedAt: now()
@@ -2482,7 +2646,7 @@ function saveBuyerOrder(editId = "") {
     buyerNeedsConfirmation: resolvedBuyer.needsConfirmation,
     buyerInputText: resolvedBuyer.inputText,
     shipped: editId ? Boolean(byId("buyerOrders", editId).shipped) : false,
-    delivery: editId ? (byId("buyerOrders", editId).delivery || { market: false, ordered: false, shipped: Boolean(byId("buyerOrders", editId).shipped) }) : { market: false, ordered: false, shipped: false },
+    delivery: editId ? (byId("buyerOrders", editId).delivery || { market: false, ordered: false, packed: Boolean(byId("buyerOrders", editId).shipped), shipped: Boolean(byId("buyerOrders", editId).shipped) }) : { market: false, ordered: false, packed: false, shipped: false },
     note,
     createdAt: editId ? byId("buyerOrders", editId).createdAt : now(),
     updatedAt: now()
@@ -2503,6 +2667,7 @@ function ensureDelivery(order) {
     order.delivery = {
       market: false,
       ordered: false,
+      packed: Boolean(order.shipped),
       shipped: Boolean(order.shipped)
     };
   }
@@ -2519,6 +2684,7 @@ function deliveryState(order) {
   return {
     market: Boolean(delivery.market),
     ordered: Boolean(delivery.ordered),
+    packed: Boolean(delivery.packed || delivery.shipped),
     shipped: Boolean(delivery.shipped)
   };
 }
@@ -2537,6 +2703,7 @@ function toggleDeliveryStep(id, step) {
 
   if (step === "shipped") {
     order.shipped = Boolean(delivery.shipped);
+    if (delivery.shipped) delivery.packed = true;
   }
 
   order.updatedAt = now();
@@ -2649,6 +2816,196 @@ function renderBuyerDeliveryStage() {
   `;
 }
 
+function setBuyerOrderPacked(orderId, packed) {
+  const order = byId("buyerOrders", orderId);
+  if (!order) return;
+  const delivery = ensureDelivery(order);
+  delivery.packed = Boolean(packed);
+  order.updatedAt = now();
+  saveData();
+  renderAll();
+}
+
+function setBuyerBundlePacked(bundleId, packed) {
+  const bundle = byId("buyerBundles", bundleId);
+  if (!bundle) return;
+  const orders = buyerBundleOrders(bundle).filter(order => !deliveryState(order).shipped);
+  if (orders.length === 0) return;
+  orders.forEach(order => {
+    ensureDelivery(order).packed = Boolean(packed);
+    order.updatedAt = now();
+  });
+  bundle.updatedAt = now();
+  saveData();
+  renderAll();
+}
+
+function readyShippingItems() {
+  const usedOrderIds = new Set((db.buyerBundles || []).flatMap(bundle => bundle.buyerOrderIds || []));
+  const items = [];
+
+  (db.buyerBundles || []).forEach(bundle => {
+    const allOrders = buyerBundleOrders(bundle);
+    const hasBundleMarket = Boolean(normalizeExternalUrl(bundle.marketUrl || ""));
+    const orders = allOrders.filter(order => {
+      const state = deliveryState(order);
+      return !state.shipped && (state.market || hasBundleMarket);
+    });
+    if (orders.length === 0) return;
+    items.push({
+      id: `bundle_${bundle.id}`,
+      type: "bundle",
+      buyerId: bundle.buyerId,
+      bundle,
+      orders,
+      packed: orders.every(order => deliveryState(order).packed),
+      searchText: `${bundle.name} ${bundle.note || ""} ${nameOf("buyers", bundle.buyerId)} ${orders.map(buyerOrderSearchText).join(" ")}`
+    });
+  });
+
+  db.buyerOrders.forEach(order => {
+    if (usedOrderIds.has(order.id)) return;
+    const state = deliveryState(order);
+    if (!state.market || state.shipped) return;
+    items.push({
+      id: `order_${order.id}`,
+      type: "single",
+      buyerId: order.buyerId,
+      order,
+      orders: [order],
+      packed: state.packed,
+      searchText: `${nameOf("buyers", order.buyerId)} ${buyerOrderSearchText(order)} ${order.note || ""}`
+    });
+  });
+
+  return items.sort((a, b) => {
+    const buyerCompare = compareDisplayNames(nameOf("buyers", a.buyerId), nameOf("buyers", b.buyerId));
+    if (buyerCompare !== 0) return buyerCompare;
+    return compareDisplayNames(a.searchText, b.searchText);
+  });
+}
+
+function packingSummaryHtml(orders) {
+  const uniqueOrders = [...new Map(orders.map(order => [order.id, order])).values()];
+  const albumGroups = new Map();
+  const benefitGroups = new Map();
+  const noteItems = [];
+
+  uniqueOrders.forEach(order => {
+    const channelOrder = byId("channelOrders", order.channelOrderId);
+    if (!channelOrder) return;
+    const qty = Number(order.qty || 0);
+    const artist = nameOf("artists", channelOrder.artistId);
+    const version = channelOrder.albumVersionId ? nameOf("albumVersions", channelOrder.albumVersionId) : "未設定版本";
+    const albumKey = `${channelOrder.artistId}||${channelOrder.albumVersionId || ""}`;
+    const benefitKey = `${channelOrder.artistId}||${channelOrder.channelId}||${channelOrder.batch || ""}||${channelOrder.albumVersionId || ""}`;
+    const album = albumGroups.get(albumKey) || { label: `${artist}｜${version}`, qty: 0 };
+    album.qty += qty;
+    albumGroups.set(albumKey, album);
+    const benefit = benefitGroups.get(benefitKey) || {
+      label: `${artist}｜${channelDisplayName(channelOrder.channelId)}｜${channelOrder.batch || "未設定批次"}｜${version}`,
+      qty: 0
+    };
+    benefit.qty += qty;
+    benefitGroups.set(benefitKey, benefit);
+    if (order.note || channelOrder.note) {
+      noteItems.push(`${nameOf("buyers", order.buyerId)}：${order.note || channelOrder.note}`);
+    }
+  });
+
+  const totalQty = uniqueOrders.reduce((sum, order) => sum + Number(order.qty || 0), 0);
+  const buyerCount = new Set(uniqueOrders.map(order => order.buyerId)).size;
+  const listHtml = groups => [...groups.values()]
+    .sort((a, b) => compareDisplayNames(a.label, b.label))
+    .map(item => `<div class="packing-summary-row"><span>${escapeHtml(item.label)}</span><strong>${item.qty} 張</strong></div>`)
+    .join("");
+
+  if (uniqueOrders.length === 0) return `<p class="muted">目前沒有待包裝數量。</p>`;
+  return `
+    <div class="packing-overview-stats">
+      <div><strong>${buyerCount}</strong><span>購買人</span></div>
+      <div><strong>${uniqueOrders.length}</strong><span>原始訂單</span></div>
+      <div><strong>${totalQty}</strong><span>專輯／特典</span></div>
+    </div>
+    <div class="packing-summary-columns">
+      <section><h3>💿 專輯準備</h3>${listHtml(albumGroups)}</section>
+      <section><h3>🎁 特典準備（預設 1:1）</h3>${listHtml(benefitGroups)}</section>
+    </div>
+    ${noteItems.length ? `<details class="packing-note-alert"><summary>⚠️ ${noteItems.length} 筆訂單有備註</summary>${noteItems.map(note => `<p>${escapeHtml(note)}</p>`).join("")}</details>` : ""}
+  `;
+}
+
+function readyShippingItemHtml(item) {
+  const packed = item.packed;
+  if (item.type === "bundle") {
+    const bundle = item.bundle;
+    const qty = item.orders.reduce((sum, order) => sum + Number(order.qty || 0), 0);
+    return `
+      <article class="ready-shipping-card bundle-ready-card">
+        <div class="ready-shipping-card-heading">
+          <div><strong>👤 ${escapeHtml(nameOf("buyers", bundle.buyerId))}｜${escapeHtml(bundle.name)}</strong><small>匯集訂單｜${item.orders.length} 筆｜${qty} 張</small></div>
+          <span class="badge ${packed ? "green" : "orange"}">${packed ? "已包裝" : "待包裝"}</span>
+        </div>
+        ${bundle.note ? `<div class="buyer-bundle-note"><strong>📝 備註</strong><p>${escapeHtml(bundle.note)}</p></div>` : ""}
+        <div class="ready-shipping-order-lines">${item.orders.map(order => {
+          const channelOrder = byId("channelOrders", order.channelOrderId);
+          return `<div>${channelOrderIdentityHtml(channelOrder)}<small>${order.qty} 張${order.note ? `｜備註：${escapeHtml(order.note)}` : ""}</small></div>`;
+        }).join("")}</div>
+        <div class="ready-shipping-actions">
+          ${renderBuyerBundleMarketButton(bundle)}
+          <button class="${packed ? "secondary-btn" : "primary-btn"}" onclick="setBuyerBundlePacked('${bundle.id}', ${packed ? "false" : "true"})">${packed ? "↩️ 取消已包裝" : "📦 統一標記已包裝"}</button>
+        </div>
+        ${renderBuyerBundleShippingControl(bundle, buyerBundleOrders(bundle))}
+      </article>
+    `;
+  }
+
+  const order = item.order;
+  const channelOrder = byId("channelOrders", order.channelOrderId);
+  return `
+    <article class="ready-shipping-card">
+      <div class="ready-shipping-card-heading">
+        <div><strong>👤 ${escapeHtml(nameOf("buyers", order.buyerId))}</strong><small>單人訂單｜${order.qty} 張｜${money(order.amount)}</small></div>
+        <span class="badge ${packed ? "green" : "orange"}">${packed ? "已包裝" : "待包裝"}</span>
+      </div>
+      ${channelOrderIdentityHtml(channelOrder)}
+      ${order.note ? `<p class="muted">備註：${escapeHtml(order.note)}</p>` : ""}
+      <div class="ready-shipping-actions">
+        <button class="${packed ? "secondary-btn" : "primary-btn"}" onclick="setBuyerOrderPacked('${order.id}', ${packed ? "false" : "true"})">${packed ? "↩️ 取消已包裝" : "📦 標記已包裝"}</button>
+      </div>
+      ${renderDeliveryChecklist(order)}
+    </article>
+  `;
+}
+
+function renderReadyShipping() {
+  const allItems = readyShippingItems();
+  const pendingItems = allItems.filter(item => !item.packed);
+  const packedItems = allItems.filter(item => item.packed);
+  const pendingOrders = pendingItems.flatMap(item => item.orders.filter(order => !deliveryState(order).packed));
+  const totalPendingQty = pendingOrders.reduce((sum, order) => sum + Number(order.qty || 0), 0);
+  const portalCount = document.getElementById("readyShippingPortalCount");
+  if (portalCount) portalCount.textContent = allItems.length ? `${pendingItems.length} 組待包裝｜${packedItems.length} 組待出貨` : "目前沒有待處理訂單";
+
+  const pendingBox = document.getElementById("readyPackingList");
+  const packedBox = document.getElementById("readyPackedList");
+  const summaryBox = document.getElementById("readyShippingPackingSummary");
+  if (!pendingBox || !packedBox || !summaryBox) return;
+  const query = document.getElementById("readyShippingSearch")?.value.trim() || "";
+  const filteredPending = pendingItems.filter(item => includesText(item.searchText, query));
+  const filteredPacked = packedItems.filter(item => includesText(item.searchText, query));
+
+  const summaryCount = document.getElementById("readyShippingSummaryCount");
+  const pendingCount = document.getElementById("readyPackingCount");
+  const packedCount = document.getElementById("readyPackedCount");
+  if (summaryCount) summaryCount.textContent = `${totalPendingQty} 張`;
+  if (pendingCount) pendingCount.textContent = `${pendingItems.length} 組`;
+  if (packedCount) packedCount.textContent = `${packedItems.length} 組`;
+  summaryBox.innerHTML = packingSummaryHtml(pendingOrders);
+  pendingBox.innerHTML = filteredPending.length ? filteredPending.map(readyShippingItemHtml).join("") : `<p class="muted">目前沒有符合的待包裝訂單。</p>`;
+  packedBox.innerHTML = filteredPacked.length ? filteredPacked.map(readyShippingItemHtml).join("") : `<p class="muted">目前沒有符合的已包裝訂單。</p>`;
+}
+
 function togglePaid(id) {
   const order = byId("buyerOrders", id);
   if (!order) return;
@@ -2666,8 +3023,9 @@ function toggleShipped(id) {
   const order = byId("buyerOrders", id);
   if (!order) return;
   const delivery = ensureDelivery(order);
-  delivery.shipped = !delivery.shipped;
-  order.shipped = Boolean(delivery.shipped);
+    delivery.shipped = !delivery.shipped;
+    order.shipped = Boolean(delivery.shipped);
+    if (delivery.shipped) delivery.packed = true;
   order.updatedAt = now();
   saveData();
   renderAll();
@@ -2754,6 +3112,7 @@ function setBuyerBundleShipped(bundleId, shipped) {
     const delivery = ensureDelivery(order);
     delivery.shipped = Boolean(shipped);
     order.shipped = Boolean(shipped);
+    if (shipped) delivery.packed = true;
     order.updatedAt = now();
   });
 
@@ -4129,6 +4488,7 @@ function renderAll() {
     renderMasterList("artists", "artistList");
     renderMasterList("channels", "channelList");
     renderMasterList("albumTypes", "albumTypeList");
+    renderMasterList("albumVersions", "albumVersionList");
     renderMasterList("batches", "batchList");
     renderMasterList("buyers", "buyerList");
   } catch (error) {
@@ -4142,6 +4502,7 @@ function renderAll() {
     renderBuyerBundles();
     renderBuyerArrivalAlerts();
     renderBuyerDeliveryStage();
+    renderReadyShipping();
     renderSearch();
     renderChannelTimeline();
     renderBackupCenter();
@@ -4159,6 +4520,7 @@ function forceRenderSettingsLists() {
   renderMasterList("artists", "artistList");
   renderMasterList("channels", "channelList");
   renderMasterList("albumTypes", "albumTypeList");
+  renderMasterList("albumVersions", "albumVersionList");
   renderMasterList("batches", "batchList");
   renderMasterList("buyers", "buyerList");
 }

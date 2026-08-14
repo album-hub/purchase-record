@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#17100f" />
   <title>Fansign Manager</title>
-  <link rel="stylesheet" href="style.css?v=6.1.5" />
+  <link rel="stylesheet" href="style.css?v=6.2.0" />
 </head>
 <body>
 
@@ -143,7 +143,10 @@
             <h2>藝人通路專區</h2>
             <p class="muted">選擇藝人後，查看該藝人的通路訂單與簽售時間軸。</p>
           </div>
-          <button class="primary-btn compact-action" onclick="openChannelOrderForm()">＋ 新增通路訂單</button>
+          <div class="section-heading-actions">
+            <button class="secondary-btn compact-action" onclick="openBulkAlbumVersionForm('')">📚 批量修改版本</button>
+            <button class="primary-btn compact-action" onclick="openChannelOrderForm()">＋ 新增通路訂單</button>
+          </div>
         </div>
         <div id="channelArtistPortalList" class="section-portal-grid channel-artist-portal-grid"></div>
       </div>
@@ -158,8 +161,11 @@
         </div>
       </div>
       <div class="card">
-        <button class="primary-btn" onclick="openChannelOrderForm()">＋ 新增通路訂單</button>
-        <input id="channelOrderSearch" class="search-input" placeholder="搜尋通路 / 批次 / 專輯類型" oninput="renderChannelOrders()" />
+        <div class="channel-order-action-row">
+          <button class="primary-btn" onclick="openChannelOrderForm()">＋ 新增通路訂單</button>
+          <button class="secondary-btn" onclick="openBulkAlbumVersionForm()">📚 批量修改專輯版本</button>
+        </div>
+        <input id="channelOrderSearch" class="search-input" placeholder="搜尋通路 / 批次 / 專輯類型 / 專輯版本" oninput="renderChannelOrders()" />
       </div>
       <div id="channelOrderList"></div>
       <details class="card channel-timeline-section">
@@ -233,6 +239,47 @@
     </details>
     </div>
 
+    <div id="buyerOrderShippingView" class="buyer-order-view hidden">
+      <div class="card buyer-order-subview-header">
+        <button class="secondary-btn buyer-order-back-btn" data-buyer-order-view="main">← 返回訂單專區</button>
+        <div>
+          <h2>準備出貨專區</h2>
+          <p class="muted">已建立賣場的單人與匯集訂單會顯示在這裡，原始訂單仍然保留。</p>
+        </div>
+      </div>
+
+      <div class="card packing-summary-card">
+        <div class="section-heading-row">
+          <div>
+            <h2>本次待包裝統計</h2>
+            <p class="muted">訂單標記已包裝後，數量會立即從這裡扣除。</p>
+          </div>
+          <span id="readyShippingSummaryCount" class="tree-node-count">0 張</span>
+        </div>
+        <div id="readyShippingPackingSummary"></div>
+      </div>
+
+      <div class="card">
+        <input id="readyShippingSearch" class="search-input" placeholder="搜尋購買人 / 藝人 / 通路 / 版本" oninput="renderReadyShipping()" />
+      </div>
+
+      <details class="card ready-shipping-section" open>
+        <summary>
+          <span>📦 待包裝</span>
+          <span id="readyPackingCount" class="tree-node-count">0 筆</span>
+        </summary>
+        <div id="readyPackingList" class="ready-shipping-list"></div>
+      </details>
+
+      <details class="card ready-shipping-section">
+        <summary>
+          <span>✅ 已包裝・待出貨</span>
+          <span id="readyPackedCount" class="tree-node-count">0 筆</span>
+        </summary>
+        <div id="readyPackedList" class="ready-shipping-list"></div>
+      </details>
+    </div>
+
     <div id="buyerOrderMainView" class="buyer-order-view">
       <div class="card">
         <h2>訂單專區</h2>
@@ -246,6 +293,11 @@
           <button class="section-portal-btn" data-buyer-order-view="tools">
             <span class="section-portal-icon">🧰</span>
             <span><strong>訂單管理專區</strong><small>匯集訂單、到貨提醒與配送進度</small></span>
+            <span class="section-portal-arrow">→</span>
+          </button>
+          <button class="section-portal-btn" data-buyer-order-view="shipping">
+            <span class="section-portal-icon">📦</span>
+            <span><strong>準備出貨專區</strong><small id="readyShippingPortalCount">目前沒有待處理訂單</small></span>
             <span class="section-portal-arrow">→</span>
           </button>
         </div>
@@ -294,7 +346,7 @@
   <section id="page-settings" class="page">
     <div class="card">
       <h2>設定</h2>
-      <p class="muted">管理會重複使用的資料。V6.1.5</p>
+      <p class="muted">管理會重複使用的資料。V6.2.0</p>
     </div>
 
     <details class="card settings-tree account-sync-card" open>
@@ -527,6 +579,17 @@
         <button onclick="addMaster('albumTypes','albumTypeInput')">新增</button>
       </div>
       <div id="albumTypeList"></div>
+      </div>
+    </details>
+
+    <details class="card settings-tree">
+      <summary>📚 專輯版本管理</summary>
+      <div class="settings-tree-body">
+      <div class="row">
+        <input id="albumVersionInput" placeholder="新增版本，例如 Jewel Case" />
+        <button onclick="addMaster('albumVersions','albumVersionInput')">新增</button>
+      </div>
+      <div id="albumVersionList"></div>
       </div>
     </details>
 
@@ -764,8 +827,8 @@
 <script src="js/supabase-client.js"></script>
 <script src="js/auth-manager.js"></script>
 <script src="js/sync-manager.js"></script>
-<script src="app.js?v=6.1.5"></script>
-<script src="js/account-sync-ui.js?v=6.1.5"></script>
+<script src="app.js?v=6.2.0"></script>
+<script src="js/account-sync-ui.js?v=6.2.0"></script>
 <script src="js/music-player.js"></script>
 </body>
 </html>

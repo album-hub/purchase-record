@@ -1,5 +1,15 @@
 # Fansign Manager V6.0
 
+## V6.2.0 — Packing & Ready-to-Ship Workspace
+
+- Added editable album versions without changing the existing album type field.
+- Added a standalone batch editor that lets users manually select any channel orders and update their album version together.
+- New channel orders still suggest the latest version used by the same artist, batch, and album type.
+- Added a Ready-to-Ship portal containing single orders and buyer bundles after marketplace creation.
+- Added live pending-packing totals grouped by artist/version and benefit source, using a default 1:1 benefit ratio.
+- Added packed/unpacked controls; packed quantities are immediately removed from the pending summary.
+- Shipped orders automatically leave the workspace while remaining available in the original archive flow.
+
 ## V6.1.5 — Buyer Bundle Action Layout
 
 - Placed the marketplace, ordered, and shipped controls in one row.
