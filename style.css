@@ -1968,10 +1968,9 @@ html[data-theme="sunrise"] .delivery-stage-order-info small {
 }
 
 .buyer-bundle-shipping-control {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
   margin: 10px 0;
   padding: 10px 12px;
   border: 1px solid var(--line);
@@ -1979,16 +1978,34 @@ html[data-theme="sunrise"] .delivery-stage-order-info small {
   background: rgba(0, 122, 255, .06);
 }
 
-.buyer-bundle-shipping-control span {
+.buyer-bundle-progress-row {
+  display: flex;
+  min-width: 0;
+  align-items: stretch;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.buyer-bundle-progress-row + .buyer-bundle-progress-row {
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+}
+
+.buyer-bundle-progress-row span {
+  text-align: center;
   font-size: 14px;
   font-weight: 900;
   color: var(--text);
 }
 
-.buyer-bundle-shipping-control button {
-  width: auto;
+.buyer-bundle-progress-row button {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 6px;
   margin: 0;
-  white-space: nowrap;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.2;
 }
 
 @media (max-width: 560px) {
@@ -1997,12 +2014,22 @@ html[data-theme="sunrise"] .delivery-stage-order-info small {
   }
 
   .buyer-bundle-shipping-control {
-    align-items: stretch;
-    flex-direction: column;
+    gap: 5px;
+    padding: 8px;
   }
 
-  .buyer-bundle-shipping-control button {
-    width: 100%;
+  .buyer-bundle-progress-row + .buyer-bundle-progress-row {
+    padding-left: 5px;
+  }
+
+  .buyer-bundle-progress-row span {
+    font-size: 12px;
+  }
+
+  .buyer-bundle-progress-row button {
+    min-height: 46px;
+    padding: 7px 3px;
+    font-size: 11px;
   }
 }
 

@@ -2763,15 +2763,65 @@ function setBuyerBundleShipped(bundleId, shipped) {
   if (shipped) openCompletionAssignmentPrompt();
 }
 
+function setBuyerBundleMarket(bundleId, market) {
+  const bundle = byId("buyerBundles", bundleId);
+  const orders = buyerBundleOrders(bundle);
+  if (!bundle || orders.length === 0) return;
+
+  orders.forEach(order => {
+    const delivery = ensureDelivery(order);
+    delivery.market = Boolean(market);
+    order.updatedAt = now();
+  });
+
+  bundle.updatedAt = now();
+  saveData();
+  renderAll();
+}
+
+function setBuyerBundleOrdered(bundleId, ordered) {
+  const bundle = byId("buyerBundles", bundleId);
+  const orders = buyerBundleOrders(bundle);
+  if (!bundle || orders.length === 0) return;
+
+  orders.forEach(order => {
+    const delivery = ensureDelivery(order);
+    delivery.ordered = Boolean(ordered);
+    order.updatedAt = now();
+  });
+
+  bundle.updatedAt = now();
+  saveData();
+  renderAll();
+}
+
 function renderBuyerBundleShippingControl(bundle, orders) {
+  const marketCount = orders.filter(order => deliveryState(order).market).length;
+  const allMarket = orders.length > 0 && marketCount === orders.length;
+  const orderedCount = orders.filter(order => deliveryState(order).ordered).length;
+  const allOrdered = orders.length > 0 && orderedCount === orders.length;
   const shippedCount = orders.filter(order => deliveryState(order).shipped).length;
   const allShipped = orders.length > 0 && shippedCount === orders.length;
   return `
     <div class="buyer-bundle-shipping-control">
-      <span>出貨進度：${shippedCount} / ${orders.length} 筆</span>
-      <button class="${allShipped ? "secondary-btn" : "primary-btn"}" onclick="setBuyerBundleShipped('${bundle.id}', ${allShipped ? "false" : "true"})">
-        ${allShipped ? "↩️ 統一取消出貨" : "📦 統一標記已出貨"}
-      </button>
+      <div class="buyer-bundle-progress-row">
+        <span>賣場 ${marketCount}/${orders.length}</span>
+        <button class="${allMarket ? "secondary-btn" : "primary-btn"}" onclick="setBuyerBundleMarket('${bundle.id}', ${allMarket ? "false" : "true"})">
+          ${allMarket ? "↩️ 取消賣場" : "🏪 統一建立賣場"}
+        </button>
+      </div>
+      <div class="buyer-bundle-progress-row">
+        <span>下單 ${orderedCount}/${orders.length}</span>
+        <button class="${allOrdered ? "secondary-btn" : "primary-btn"}" onclick="setBuyerBundleOrdered('${bundle.id}', ${allOrdered ? "false" : "true"})">
+          ${allOrdered ? "↩️ 取消下單" : "🛒 統一下單"}
+        </button>
+      </div>
+      <div class="buyer-bundle-progress-row">
+        <span>出貨 ${shippedCount}/${orders.length}</span>
+        <button class="${allShipped ? "secondary-btn" : "primary-btn"}" onclick="setBuyerBundleShipped('${bundle.id}', ${allShipped ? "false" : "true"})">
+          ${allShipped ? "↩️ 取消出貨" : "📦 統一出貨"}
+        </button>
+      </div>
     </div>
   `;
 }

@@ -1,5 +1,23 @@
 # Fansign Manager V6.0
 
+## V6.1.5 — Buyer Bundle Action Layout
+
+- Placed the marketplace, ordered, and shipped controls in one row.
+- Added three equal-width rectangular buttons with compact progress labels.
+- Kept the three-button layout usable on narrow mobile screens.
+
+## V6.1.4 — Buyer Bundle Order Control
+
+- Added a unified ordered-status control to buyer bundles.
+- The action marks or unmarks the ordered step on every original order in the bundle.
+- Buyer bundles now show marketplace, ordered, and shipped progress together.
+
+## V6.1.3 — Buyer Bundle Marketplace Control
+
+- Added a unified marketplace status control to buyer bundles.
+- The action marks or unmarks the marketplace step on every original order in the bundle.
+- Added marketplace progress beside the existing unified shipping progress.
+
 ## V6.1.2 — Buyer Bundle Notes
 
 - Added an optional note when creating a buyer bundle.

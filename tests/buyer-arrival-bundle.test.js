@@ -150,3 +150,39 @@ test("buyer bundle notes are normalized, saved, and rendered", () => {
   assert.equal(vm.runInContext("db.buyerBundles[0].note", context), "請和下一批一起寄");
   assert.match(vm.runInContext("renderBuyerBundleNote(db.buyerBundles[0])", context), /請和下一批一起寄/);
 });
+
+test("buyer bundle marketplace status updates every original order", () => {
+  const context = createContext();
+  const data = testData();
+  data.buyerBundles.push({
+    id: "bundle-1",
+    buyerId: "buyer-1",
+    name: "小明多通路",
+    buyerOrderIds: ["buyer-order-1", "buyer-order-2"]
+  });
+  context.__testDb = structuredClone(data);
+  vm.runInContext("db = normalizeLoadedData(__testDb); saveData = () => {}; renderAll = () => {}; setBuyerBundleMarket('bundle-1', true);", context);
+  assert.deepEqual(JSON.parse(vm.runInContext("JSON.stringify(db.buyerOrders.map(order => order.delivery.market))", context)), [true, true]);
+  assert.match(vm.runInContext("renderBuyerBundleShippingControl(db.buyerBundles[0], buyerBundleOrders(db.buyerBundles[0]))", context), /取消賣場/);
+
+  vm.runInContext("setBuyerBundleMarket('bundle-1', false);", context);
+  assert.deepEqual(JSON.parse(vm.runInContext("JSON.stringify(db.buyerOrders.map(order => order.delivery.market))", context)), [false, false]);
+});
+
+test("buyer bundle ordered status updates every original order", () => {
+  const context = createContext();
+  const data = testData();
+  data.buyerBundles.push({
+    id: "bundle-1",
+    buyerId: "buyer-1",
+    name: "小明多通路",
+    buyerOrderIds: ["buyer-order-1", "buyer-order-2"]
+  });
+  context.__testDb = structuredClone(data);
+  vm.runInContext("db = normalizeLoadedData(__testDb); saveData = () => {}; renderAll = () => {}; setBuyerBundleOrdered('bundle-1', true);", context);
+  assert.deepEqual(JSON.parse(vm.runInContext("JSON.stringify(db.buyerOrders.map(order => order.delivery.ordered))", context)), [true, true]);
+  assert.match(vm.runInContext("renderBuyerBundleShippingControl(db.buyerBundles[0], buyerBundleOrders(db.buyerBundles[0]))", context), /取消下單/);
+
+  vm.runInContext("setBuyerBundleOrdered('bundle-1', false);", context);
+  assert.deepEqual(JSON.parse(vm.runInContext("JSON.stringify(db.buyerOrders.map(order => order.delivery.ordered))", context)), [false, false]);
+});
