@@ -210,6 +210,7 @@ function loadData() {
 
 function saveData() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  window.FansignSyncManager?.notifyLocalSave?.(db);
 
   if (!isRestoringBackup) {
     createAutoBackup();

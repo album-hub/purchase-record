@@ -1,5 +1,14 @@
 # Fansign Manager V6.0
 
+## V6.1 — Account & Cloud Sync
+
+- Added Supabase Email/Password registration, login, logout, and persistent sessions.
+- Added one JSONB cloud snapshot per authenticated user with strict Row Level Security.
+- Kept localStorage as the immediate offline cache and all existing JSON backup/restore tools.
+- Added first-login local-data migration, explicit cloud/local conflict choices, versioned writes, Realtime updates, polling fallback, and debounced auto-sync.
+- Added a Sunrise-compatible Account & Sync section in Settings.
+- Kept Theme custom images and Music state device-local so existing UI and playback behavior are not overwritten.
+
 ## Dashboard
 - Rebuilt the home dashboard with a Notion × Spotify × iOS visual direction.
 - Added time-aware greeting, date, live order summary, clearer hierarchy, and responsive quick actions.

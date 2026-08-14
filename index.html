@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#17100f" />
   <title>Fansign Manager</title>
-  <link rel="stylesheet" href="style.css?v=6.0.1" />
+  <link rel="stylesheet" href="style.css?v=6.1.0" />
 </head>
 <body>
 
@@ -294,8 +294,79 @@
   <section id="page-settings" class="page">
     <div class="card">
       <h2>設定</h2>
-      <p class="muted">管理會重複使用的資料。V5.3</p>
+      <p class="muted">管理會重複使用的資料。V6.1</p>
     </div>
+
+    <details class="card settings-tree account-sync-card" open>
+      <summary>☁️ 帳號與同步</summary>
+      <div class="settings-tree-body account-sync-body">
+        <div class="account-sync-heading">
+          <div>
+            <span class="section-kicker">CLOUD SYNC</span>
+            <h3>Fansign Manager 帳號</h3>
+          </div>
+          <span id="cloudSyncStatus" class="sync-status-chip" data-status="unconfigured">尚未設定</span>
+        </div>
+
+        <div class="account-sync-meta">
+          <div>
+            <span>目前帳號</span>
+            <strong id="cloudAccountEmail">尚未登入</strong>
+          </div>
+          <div>
+            <span>最後同步</span>
+            <strong id="cloudLastSync">尚未同步</strong>
+          </div>
+        </div>
+
+        <section id="supabaseConfigurationPanel" class="account-sync-panel">
+          <h4>Supabase 公開連線設定</h4>
+          <p class="muted">只可使用 Project URL 與 anon／publishable key。請勿貼入 service_role 或 secret key。</p>
+          <label class="account-sync-field">
+            <span>Project URL</span>
+            <input id="supabaseUrlInput" type="url" inputmode="url" autocomplete="url" placeholder="https://your-project.supabase.co" />
+          </label>
+          <label class="account-sync-field">
+            <span>Anon／Publishable key</span>
+            <input id="supabaseAnonKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="公開金鑰" />
+          </label>
+          <div class="account-sync-actions">
+            <button class="primary-btn" type="button" onclick="saveSupabaseConfiguration()">儲存連線設定</button>
+            <button class="secondary-btn" type="button" onclick="clearSupabaseConfiguration()">還原預設設定</button>
+          </div>
+        </section>
+
+        <section id="cloudSignedOutPanel" class="account-sync-panel">
+          <h4>註冊或登入</h4>
+          <label class="account-sync-field">
+            <span>Email</span>
+            <input id="cloudAuthEmailInput" type="email" inputmode="email" autocomplete="username" placeholder="name@example.com" />
+          </label>
+          <label class="account-sync-field">
+            <span>Password</span>
+            <input id="cloudAuthPasswordInput" type="password" autocomplete="current-password" minlength="6" placeholder="至少 6 個字元" />
+          </label>
+          <div class="account-sync-actions">
+            <button class="primary-btn" type="button" onclick="loginFansignAccount()">登入</button>
+            <button class="secondary-btn" type="button" onclick="registerFansignAccount()">註冊</button>
+          </div>
+        </section>
+
+        <section id="cloudSignedInPanel" class="account-sync-panel" hidden>
+          <h4>同步操作</h4>
+          <p class="muted">雲端是主要同步資料，本機資料仍會保留作為離線快取。覆蓋資料前系統會要求確認。</p>
+          <div class="account-sync-actions account-sync-actions-wide">
+            <button class="primary-btn" type="button" onclick="syncFansignNow()">立即同步</button>
+            <button class="secondary-btn" type="button" onclick="downloadFansignCloudData()">從雲端重新下載</button>
+            <button class="secondary-btn" type="button" onclick="uploadFansignLocalData()">上傳本機資料</button>
+            <button class="secondary-btn" type="button" onclick="downloadBackupFile()">下載 JSON 備份</button>
+            <button class="danger-btn" type="button" onclick="logoutFansignAccount()">登出</button>
+          </div>
+        </section>
+
+        <p id="cloudAccountMessage" class="account-sync-message" role="status" aria-live="polite"></p>
+      </div>
+    </details>
 
     <details class="card settings-tree user-guide">
       <summary>📘 功能使用說明書</summary>
@@ -378,6 +449,7 @@
         <details>
           <summary>7. 備份與資料安全</summary>
           <ul>
+            <li>登入後會以 Supabase 雲端同步為第一層保護，本機 localStorage 仍保留作為離線快取。</li>
             <li>重要修改前建議先在備份中心建立手動備份。</li>
             <li>JSON 匯出可作為第二份外部備份。</li>
             <li>匯入舊版備份時，系統會自動升級資料格式。</li>
@@ -687,7 +759,13 @@
 <script src="js/config.js"></script>
 <script src="js/utils.js"></script>
 <script src="js/theme-loader.js"></script>
-<script src="app.js?v=6.0.1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase-config.js"></script>
+<script src="js/supabase-client.js"></script>
+<script src="js/auth-manager.js"></script>
+<script src="js/sync-manager.js"></script>
+<script src="app.js?v=6.1.0"></script>
+<script src="js/account-sync-ui.js?v=6.1.0"></script>
 <script src="js/music-player.js"></script>
 </body>
 </html>

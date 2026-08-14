@@ -3142,6 +3142,253 @@ textarea:focus {
   }
 }
 
+/* Account and cloud synchronization */
+.account-sync-body {
+  display: grid;
+  gap: 14px;
+  padding-top: 16px;
+}
+
+.account-sync-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.account-sync-heading h3,
+.account-sync-panel h4 {
+  margin: 3px 0 0;
+}
+
+.sync-status-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  background: rgba(117, 100, 200, .08);
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.sync-status-chip[data-status="synced"] {
+  color: #1f7957;
+  border-color: rgba(67, 166, 125, .28);
+  background: rgba(67, 166, 125, .12);
+}
+
+.sync-status-chip[data-status="syncing"],
+.sync-status-chip[data-status="pending"],
+.sync-status-chip[data-status="authenticating"] {
+  color: #71530e;
+  border-color: rgba(216, 154, 84, .3);
+  background: rgba(216, 154, 84, .14);
+}
+
+.sync-status-chip[data-status="offline"],
+.sync-status-chip[data-status="error"],
+.sync-status-chip[data-status="conflict"] {
+  color: #9f3850;
+  border-color: rgba(220, 107, 130, .32);
+  background: rgba(220, 107, 130, .13);
+}
+
+.account-sync-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.account-sync-meta > div,
+.account-sync-panel {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .55);
+}
+
+.account-sync-meta > div {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  min-width: 0;
+}
+
+.account-sync-meta span,
+.account-sync-field > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.account-sync-meta strong {
+  overflow-wrap: anywhere;
+}
+
+.account-sync-panel {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+}
+
+.account-sync-panel[hidden] {
+  display: none;
+}
+
+.account-sync-panel .muted {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.account-sync-field {
+  display: grid;
+  gap: 6px;
+}
+
+.account-sync-field input {
+  width: 100%;
+  margin: 0;
+}
+
+.account-sync-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.account-sync-actions-wide {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.account-sync-actions button:disabled {
+  cursor: wait;
+  opacity: .55;
+}
+
+.account-sync-message {
+  min-height: 20px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.account-sync-message[data-type="success"] { color: var(--green); }
+.account-sync-message[data-type="warning"] { color: #a46724; }
+.account-sync-message[data-type="error"] { color: var(--red); }
+
+.sync-conflict-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(18, 12, 22, .7);
+  backdrop-filter: blur(10px);
+}
+
+.sync-conflict-dialog {
+  width: min(100%, 480px);
+  padding: 22px;
+  border: 1px solid rgba(229, 192, 126, .28);
+  border-radius: 22px;
+  color: var(--text);
+  background: var(--card);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, .28);
+}
+
+.sync-conflict-dialog h2 {
+  margin: 5px 0 10px;
+}
+
+.sync-conflict-dialog p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.sync-conflict-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+html[data-theme="sunrise"] .account-sync-meta > div,
+html[data-theme="sunrise"] .account-sync-panel {
+  color: #fff2e7;
+  border-color: rgba(231, 189, 119, .22);
+  background: rgba(24, 15, 14, .78);
+}
+
+html[data-theme="sunrise"] .sync-status-chip {
+  color: #f5d8bd;
+  border-color: rgba(231, 189, 119, .24);
+  background: rgba(231, 189, 119, .1);
+}
+
+html[data-theme="sunrise"] .sync-status-chip[data-status="synced"] {
+  color: #a9d9bd;
+  border-color: rgba(92, 194, 136, .34);
+  background: rgba(45, 126, 80, .2);
+}
+
+html[data-theme="sunrise"] .sync-status-chip[data-status="syncing"],
+html[data-theme="sunrise"] .sync-status-chip[data-status="pending"],
+html[data-theme="sunrise"] .sync-status-chip[data-status="authenticating"] {
+  color: #f3cb89;
+  border-color: rgba(231, 189, 119, .3);
+  background: rgba(183, 116, 45, .18);
+}
+
+html[data-theme="sunrise"] .sync-status-chip[data-status="offline"],
+html[data-theme="sunrise"] .sync-status-chip[data-status="error"],
+html[data-theme="sunrise"] .sync-status-chip[data-status="conflict"] {
+  color: #ffadb0;
+  border-color: rgba(219, 84, 92, .38);
+  background: rgba(155, 63, 73, .2);
+}
+
+html[data-theme="sunrise"] .account-sync-field input {
+  color: #fff2e7;
+  border-color: rgba(231, 189, 119, .22);
+  background: rgba(10, 8, 8, .68);
+}
+
+html[data-theme="sunrise"] .account-sync-field input::placeholder {
+  color: #9f8575;
+}
+
+html[data-theme="sunrise"] .account-sync-message[data-type="success"] { color: #a9d9bd; }
+html[data-theme="sunrise"] .account-sync-message[data-type="warning"] { color: #f3cb89; }
+html[data-theme="sunrise"] .account-sync-message[data-type="error"] { color: #ffadb0; }
+
+html[data-theme="sunrise"] .sync-conflict-dialog {
+  color: #fff2e7;
+  border-color: rgba(231, 189, 119, .3);
+  background: linear-gradient(145deg, rgba(49, 29, 25, .98), rgba(22, 15, 14, .98));
+}
+
+@media (max-width: 620px) {
+  .account-sync-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .sync-status-chip {
+    align-self: flex-start;
+  }
+
+  .account-sync-meta,
+  .account-sync-actions,
+  .account-sync-actions-wide {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* =========================================================
    V6 Sunrise Theme — black, rose gold and warm sunrise glass
    Loaded resources are configured by assets/theme/sunrise/theme.json.

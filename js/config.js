@@ -1,11 +1,11 @@
-// Fansign Manager v5
+// Fansign Manager v6.1
 //
 // Config
 // 專案設定、Storage Key、版本資訊
 //
 
 const APP_NAME = "Fansign_Manager";
-const APP_VERSION = "6.0.0";
+const APP_VERSION = "6.1.0";
 const APP_SCHEMA = 7;
 
 const STORAGE_KEY = "fansign_manager_v3";
