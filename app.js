@@ -161,6 +161,7 @@ function normalizeLoadedData(data) {
     name: bundle.name || "單人多通路訂單",
     buyerOrderIds: Array.isArray(bundle.buyerOrderIds) ? [...new Set(bundle.buyerOrderIds.filter(Boolean))] : [],
     marketUrl: normalizeExternalUrl(bundle.marketUrl || ""),
+    note: bundle.note || "",
     createdAt: bundle.createdAt || now(),
     updatedAt: bundle.updatedAt || now()
   }));
@@ -2779,6 +2780,7 @@ function openBuyerBundleForm(options = {}) {
   const preferredBuyerId = String(options.buyerId || "");
   const preferredOrderIds = new Set(Array.isArray(options.orderIds) ? options.orderIds : []);
   const preferredName = String(options.name || "");
+  const preferredNote = String(options.note || "");
   const buyerIds = [...new Set(db.buyerOrders
     .filter(order => !isBuyerOrderArchived(order))
     .map(order => order.buyerId)
@@ -2796,6 +2798,10 @@ function openBuyerBundleForm(options = {}) {
     <div class="form-field">
       <label>匯集訂單名稱</label>
       <input id="buyerBundleName" placeholder="例如 小明七月多通路" value="${escapeAttr(preferredName)}" />
+    </div>
+    <div class="form-field">
+      <label>備註</label>
+      <textarea id="buyerBundleNote" placeholder="可不填">${escapeHtml(preferredNote)}</textarea>
     </div>
     <p class="muted">請至少選擇兩筆不同通路的訂單。原始訂單仍會保留在原本 Tree View。</p>
     <div id="buyerBundleOrderChoices" class="buyer-bundle-choices"></div>
@@ -2839,6 +2845,7 @@ function renderBuyerBundleOrderChoices(preferredOrderIds = new Set()) {
 function createBuyerBundle() {
   const buyerId = document.getElementById("buyerBundleBuyerId")?.value || "";
   const name = document.getElementById("buyerBundleName")?.value.trim() || "";
+  const note = document.getElementById("buyerBundleNote")?.value.trim() || "";
   const buyerOrderIds = [...document.querySelectorAll("input[name='buyerBundleOrder']:checked")].map(input => input.value);
   const orders = buyerOrderIds.map(orderId => byId("buyerOrders", orderId)).filter(Boolean);
   const distinctChannels = new Set(orders.map(order => order.channelOrderId));
@@ -2860,6 +2867,7 @@ function createBuyerBundle() {
     name,
     buyerOrderIds,
     marketUrl: "",
+    note,
     createdAt: now(),
     updatedAt: now()
   });
@@ -2906,6 +2914,35 @@ function renderBuyerBundleMarketButton(bundle) {
     : `<button class="market-link market-link-empty" onclick="promptBuyerBundleMarketUrl('${bundle.id}')">＋ 新增賣貨便連結</button>`;
 }
 
+function openBuyerBundleNoteForm(bundleId) {
+  const bundle = byId("buyerBundles", bundleId);
+  if (!bundle) return;
+  openModal("匯集訂單備註", `
+    <div class="form-field">
+      <label>備註</label>
+      <textarea id="buyerBundleNoteEditor" placeholder="輸入這筆匯集訂單的備註">${escapeHtml(bundle.note || "")}</textarea>
+    </div>
+    <button class="primary-btn" onclick="saveBuyerBundleNote('${bundle.id}')">儲存備註</button>
+  `);
+}
+
+function saveBuyerBundleNote(bundleId) {
+  const bundle = byId("buyerBundles", bundleId);
+  const input = document.getElementById("buyerBundleNoteEditor");
+  if (!bundle || !input) return;
+  bundle.note = input.value.trim();
+  bundle.updatedAt = now();
+  saveData();
+  closeModal();
+  renderAll();
+}
+
+function renderBuyerBundleNote(bundle) {
+  return bundle.note
+    ? `<div class="buyer-bundle-note"><strong>📝 備註</strong><p>${escapeHtml(bundle.note)}</p></div>`
+    : "";
+}
+
 function renderBuyerBundles() {
   const box = document.getElementById("buyerBundleList");
   const archiveBox = document.getElementById("buyerBundleArchiveList");
@@ -2918,10 +2955,10 @@ function renderBuyerBundles() {
     .sort((a, b) => compareDisplayNames(`${nameOf("buyers", a.bundle.buyerId)} ${a.bundle.name}`, `${nameOf("buyers", b.bundle.buyerId)} ${b.bundle.name}`));
   const activeBundles = allBundles
     .filter(({ bundle }) => !isBuyerBundleArchived(bundle))
-    .filter(({ bundle, orders }) => includesText(`${bundle.name} ${nameOf("buyers", bundle.buyerId)} ${orders.map(buyerOrderSearchText).join(" ")}`, q));
+    .filter(({ bundle, orders }) => includesText(`${bundle.name} ${bundle.note || ""} ${nameOf("buyers", bundle.buyerId)} ${orders.map(buyerOrderSearchText).join(" ")}`, q));
   const archivedBundles = allBundles
     .filter(({ bundle }) => isBuyerBundleArchived(bundle))
-    .filter(({ bundle, orders }) => includesText(`${bundle.name} ${nameOf("buyers", bundle.buyerId)} ${orders.map(buyerOrderSearchText).join(" ")}`, archiveQuery));
+    .filter(({ bundle, orders }) => includesText(`${bundle.name} ${bundle.note || ""} ${nameOf("buyers", bundle.buyerId)} ${orders.map(buyerOrderSearchText).join(" ")}`, archiveQuery));
 
   const archiveCount = document.getElementById("buyerBundleArchiveCount");
   if (archiveCount) archiveCount.textContent = `${allBundles.filter(({ bundle }) => isBuyerBundleArchived(bundle)).length} 筆`;
@@ -2934,7 +2971,11 @@ function renderBuyerBundles() {
       </summary>
       <div class="buyer-bundle-body">
         ${archived ? `<p class="archived-note">所有匯集訂單皆已出貨，已自動封存。</p>` : ""}
-        ${renderBuyerBundleMarketButton(bundle)}
+        <div class="buyer-bundle-actions">
+          ${renderBuyerBundleMarketButton(bundle)}
+          <button class="secondary-btn" onclick="openBuyerBundleNoteForm('${bundle.id}')">${bundle.note ? "✏️ 修改備註" : "＋ 新增備註"}</button>
+        </div>
+        ${renderBuyerBundleNote(bundle)}
         ${renderBuyerBundleShippingControl(bundle, orders)}
         <div class="tree-order-wrap">${orders.map(order => renderBuyerOrderCard(order, true, true)).join("")}</div>
         <button class="danger-btn" onclick="deleteBuyerBundle('${bundle.id}')">刪除匯集訂單</button>

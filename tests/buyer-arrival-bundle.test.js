@@ -131,3 +131,22 @@ test("orders in a bundle with a marketplace URL no longer appear in reminders", 
   assert.equal(result.count.textContent, "0 組");
   assert.doesNotMatch(result.list.innerHTML, /快速建立匯集訂單/);
 });
+
+test("buyer bundle notes are normalized, saved, and rendered", () => {
+  const context = createContext();
+  const data = testData();
+  data.buyerBundles.push({
+    id: "bundle-1",
+    buyerId: "buyer-1",
+    name: "小明多通路",
+    buyerOrderIds: ["buyer-order-1", "buyer-order-2"]
+  });
+  context.__testDb = structuredClone(data);
+  vm.runInContext("db = normalizeLoadedData(__testDb);", context);
+  assert.equal(vm.runInContext("db.buyerBundles[0].note", context), "");
+
+  context.__elements.set("buyerBundleNoteEditor", { value: "請和下一批一起寄" });
+  vm.runInContext("saveData = () => {}; closeModal = () => {}; renderAll = () => {}; saveBuyerBundleNote('bundle-1');", context);
+  assert.equal(vm.runInContext("db.buyerBundles[0].note", context), "請和下一批一起寄");
+  assert.match(vm.runInContext("renderBuyerBundleNote(db.buyerBundles[0])", context), /請和下一批一起寄/);
+});

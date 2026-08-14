@@ -1,5 +1,11 @@
 # Fansign Manager V6.0
 
+## V6.1.2 — Buyer Bundle Notes
+
+- Added an optional note when creating a buyer bundle.
+- Added quick add/edit note controls to active and archived bundle cards.
+- Bundle searches now include note text, and old data is normalized safely.
+
 ## V6.1.1 — Arrival Reminder Quick Bundle
 
 - Added a quick bundle action beside eligible all-arrived reminders.

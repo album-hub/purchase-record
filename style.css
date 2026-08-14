@@ -1935,6 +1935,38 @@ html[data-theme="sunrise"] .delivery-stage-order-info small {
   padding: 0 12px 12px;
 }
 
+.buyer-bundle-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 10px;
+}
+
+.buyer-bundle-actions button {
+  width: 100%;
+  margin: 0;
+}
+
+.buyer-bundle-note {
+  margin: 10px 0;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 149, 0, .08);
+}
+
+.buyer-bundle-note strong {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.buyer-bundle-note p {
+  margin: 0;
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .buyer-bundle-shipping-control {
   display: flex;
   align-items: center;
@@ -1960,6 +1992,10 @@ html[data-theme="sunrise"] .delivery-stage-order-info small {
 }
 
 @media (max-width: 560px) {
+  .buyer-bundle-actions {
+    grid-template-columns: 1fr;
+  }
+
   .buyer-bundle-shipping-control {
     align-items: stretch;
     flex-direction: column;
