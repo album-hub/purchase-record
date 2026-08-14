@@ -2775,7 +2775,10 @@ function renderBuyerBundleShippingControl(bundle, orders) {
   `;
 }
 
-function openBuyerBundleForm() {
+function openBuyerBundleForm(options = {}) {
+  const preferredBuyerId = String(options.buyerId || "");
+  const preferredOrderIds = new Set(Array.isArray(options.orderIds) ? options.orderIds : []);
+  const preferredName = String(options.name || "");
   const buyerIds = [...new Set(db.buyerOrders
     .filter(order => !isBuyerOrderArchived(order))
     .map(order => order.buyerId)
@@ -2787,18 +2790,18 @@ function openBuyerBundleForm() {
     <div class="form-field">
       <label>購買人</label>
       <select id="buyerBundleBuyerId" onchange="handleBuyerBundleBuyerChange()">
-        ${buyerIds.map(buyerId => `<option value="${buyerId}">${escapeHtml(nameOf("buyers", buyerId))}</option>`).join("")}
+        ${buyerIds.map(buyerId => `<option value="${buyerId}" ${buyerId === preferredBuyerId ? "selected" : ""}>${escapeHtml(nameOf("buyers", buyerId))}</option>`).join("")}
       </select>
     </div>
     <div class="form-field">
       <label>匯集訂單名稱</label>
-      <input id="buyerBundleName" placeholder="例如 小明七月多通路" />
+      <input id="buyerBundleName" placeholder="例如 小明七月多通路" value="${escapeAttr(preferredName)}" />
     </div>
     <p class="muted">請至少選擇兩筆不同通路的訂單。原始訂單仍會保留在原本 Tree View。</p>
     <div id="buyerBundleOrderChoices" class="buyer-bundle-choices"></div>
     <button class="primary-btn" onclick="createBuyerBundle()">建立匯集訂單</button>
   `);
-  renderBuyerBundleOrderChoices();
+  renderBuyerBundleOrderChoices(preferredOrderIds);
 }
 
 function handleBuyerBundleBuyerChange() {
@@ -2807,10 +2810,11 @@ function handleBuyerBundleBuyerChange() {
   renderBuyerBundleOrderChoices();
 }
 
-function renderBuyerBundleOrderChoices() {
+function renderBuyerBundleOrderChoices(preferredOrderIds = new Set()) {
   const buyerId = document.getElementById("buyerBundleBuyerId")?.value || "";
   const box = document.getElementById("buyerBundleOrderChoices");
   if (!box) return;
+  const preferredIds = preferredOrderIds instanceof Set ? preferredOrderIds : new Set(preferredOrderIds || []);
 
   const usedIds = new Set((db.buyerBundles || []).flatMap(bundle => bundle.buyerOrderIds || []));
   const orders = db.buyerOrders
@@ -2822,7 +2826,7 @@ function renderBuyerBundleOrderChoices() {
     const alreadyUsed = usedIds.has(order.id);
     return `
       <label class="buyer-bundle-choice ${alreadyUsed ? "disabled" : ""}">
-        <input type="checkbox" name="buyerBundleOrder" value="${order.id}" ${alreadyUsed ? "disabled" : ""}>
+        <input type="checkbox" name="buyerBundleOrder" value="${order.id}" ${alreadyUsed ? "disabled" : ""} ${!alreadyUsed && preferredIds.has(order.id) ? "checked" : ""}>
         <span class="buyer-bundle-choice-content">
           ${channelOrderIdentityHtml(channelOrder)}
           <small>${order.qty} 張｜${money(order.amount)}${alreadyUsed ? "｜已加入其他匯集訂單" : ""}</small>
@@ -2970,6 +2974,11 @@ function renderBuyerArrivalAlerts() {
     groups.get(key).orders.push(order);
   });
 
+  const bundleMarketOrderIds = new Set((db.buyerBundles || [])
+    .filter(bundle => Boolean(normalizeExternalUrl(bundle.marketUrl || "")))
+    .flatMap(bundle => bundle.buyerOrderIds || []));
+  const usedBundleOrderIds = new Set((db.buyerBundles || []).flatMap(bundle => bundle.buyerOrderIds || []));
+
   const alerts = [...groups.values()]
     .filter(group => group.orders.length > 0)
     .filter(group => group.orders.every(order => {
@@ -2978,7 +2987,7 @@ function renderBuyerArrivalAlerts() {
     }))
     .filter(group => group.orders.every(order => {
       const delivery = deliveryState(order);
-      return !delivery.ordered && !delivery.shipped;
+      return !delivery.market && !delivery.ordered && !delivery.shipped && !bundleMarketOrderIds.has(order.id);
     }))
     .map(group => {
       const channels = [...new Set(group.orders.map(order => {
@@ -2988,7 +2997,11 @@ function renderBuyerArrivalAlerts() {
       return {
         ...group,
         channels,
-        qty: group.orders.reduce((sum, order) => sum + Number(order.qty || 0), 0)
+        qty: group.orders.reduce((sum, order) => sum + Number(order.qty || 0), 0),
+        availableOrderIds: group.orders.filter(order => !usedBundleOrderIds.has(order.id)).map(order => order.id),
+        availableChannelCount: new Set(group.orders
+          .filter(order => !usedBundleOrderIds.has(order.id))
+          .map(order => order.channelOrderId)).size
       };
     })
     .sort((a, b) => {
@@ -3000,11 +3013,47 @@ function renderBuyerArrivalAlerts() {
   section.classList.toggle("has-alerts", alerts.length > 0);
   box.innerHTML = alerts.length ? alerts.map(alert => `
     <div class="buyer-arrival-alert-item">
-      <strong>🔔 ${escapeHtml(nameOf("buyers", alert.buyerId))}｜${escapeHtml(nameOf("artists", alert.artistId))}</strong>
+      <div class="buyer-arrival-alert-heading">
+        <strong>🔔 ${escapeHtml(nameOf("buyers", alert.buyerId))}｜${escapeHtml(nameOf("artists", alert.artistId))}</strong>
+        ${alert.availableChannelCount >= 2 ? `
+          <button class="primary-btn buyer-arrival-quick-bundle" onclick="quickCreateBuyerBundleFromArrival('${alert.buyerId}', '${alert.artistId}')">＋ 快速建立匯集訂單</button>
+        ` : ""}
+      </div>
       <span>通路：${alert.channels.map(escapeHtml).join("、")}</span>
       <small>${alert.orders.length} 筆｜${alert.qty} 張｜全部到貨，尚未下單與出貨</small>
+      ${alert.availableChannelCount < 2 ? `<small class="buyer-arrival-bundle-note">可用的不同通路不足 2 筆，暫時無法建立匯集訂單。</small>` : ""}
     </div>
   `).join("") : `<p class="muted">目前沒有需要提醒的訂單。</p>`;
+}
+
+function quickCreateBuyerBundleFromArrival(buyerId, artistId) {
+  const usedIds = new Set((db.buyerBundles || []).flatMap(bundle => bundle.buyerOrderIds || []));
+  const orders = db.buyerOrders
+    .filter(order => order.buyerId === buyerId && !usedIds.has(order.id) && !isBuyerOrderArchived(order))
+    .filter(order => {
+      const channelOrder = byId("channelOrders", order.channelOrderId);
+      const delivery = deliveryState(order);
+      return channelOrder
+        && channelOrder.artistId === artistId
+        && ["已到貨", "已完成"].includes(channelOrder.status)
+        && !delivery.market
+        && !delivery.ordered
+        && !delivery.shipped;
+    });
+  const distinctChannels = new Set(orders.map(order => order.channelOrderId));
+  if (orders.length < 2 || distinctChannels.size < 2) {
+    alert("目前可用的不同通路訂單不足 2 筆，無法快速建立匯集訂單。");
+    renderBuyerArrivalAlerts();
+    return;
+  }
+
+  const buyerName = nameOf("buyers", buyerId);
+  const artistName = nameOf("artists", artistId);
+  openBuyerBundleForm({
+    buyerId,
+    orderIds: orders.map(order => order.id),
+    name: `${buyerName}｜${artistName} 全數到貨`
+  });
 }
 
 function renderBuyerOrderCard(order, compact = false, hideShipped = false) {

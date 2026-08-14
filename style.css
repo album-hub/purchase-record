@@ -2049,6 +2049,36 @@ html[data-theme="sunrise"] .delivery-stage-order-info small {
   overflow-wrap: anywhere;
 }
 
+.buyer-arrival-alert-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.buyer-arrival-quick-bundle {
+  width: auto;
+  flex: 0 0 auto;
+  padding: 8px 11px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.buyer-arrival-bundle-note {
+  color: var(--muted) !important;
+}
+
+@media (max-width: 620px) {
+  .buyer-arrival-alert-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .buyer-arrival-quick-bundle {
+    width: 100%;
+  }
+}
+
 .user-guide-body {
   display: grid;
   gap: 9px;

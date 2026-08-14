@@ -1,5 +1,11 @@
 # Fansign Manager V6.0
 
+## V6.1.1 — Arrival Reminder Quick Bundle
+
+- Added a quick bundle action beside eligible all-arrived reminders.
+- Prefills the buyer, bundle name, and every available order for the same artist.
+- Excludes orders that already have a marketplace step completed or belong to a bundle with a marketplace URL.
+
 ## V6.1 — Account & Cloud Sync
 
 - Added Supabase Email/Password registration, login, logout, and persistent sessions.
