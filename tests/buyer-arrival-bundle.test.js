@@ -228,6 +228,19 @@ test("ready-to-ship workspace shows a bundle once instead of duplicating its ord
   assert.deepEqual(items, [{ type: "bundle", count: 2 }]);
 });
 
+test("single ready-to-ship orders can save and render their own marketplace link", () => {
+  const context = createContext();
+  const data = testData();
+  data.buyerOrders[0].delivery.market = true;
+  context.__testDb = structuredClone(data);
+  context.prompt = () => "myship.7-11.com.tw/single-order";
+  vm.runInContext("db = normalizeLoadedData(__testDb); saveData = () => {}; renderAll = () => {}; promptBuyerOrderMarketUrl('buyer-order-1');", context);
+
+  assert.equal(vm.runInContext("db.buyerOrders[0].marketUrl", context), "https://myship.7-11.com.tw/single-order");
+  assert.equal(vm.runInContext("db.buyerOrders[0].delivery.market", context), true);
+  assert.match(vm.runInContext("renderBuyerOrderMarketButton(db.buyerOrders[0])", context), /複製賣貨便連結/);
+});
+
 test("shipped legacy orders migrate as already packed", () => {
   const context = createContext();
   const data = testData();

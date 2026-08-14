@@ -1,5 +1,10 @@
 # Fansign Manager V6.0
 
+## V6.2.1 — Single-Order Marketplace Link
+
+- Added marketplace-link entry and one-tap copy actions to single orders in the Ready-to-Ship workspace.
+- Saving a link also marks the marketplace step as complete and keeps the URL in local/cloud data and JSON backups.
+
 ## V6.2.0 — Packing & Ready-to-Ship Workspace
 
 - Added editable album versions without changing the existing album type field.

@@ -143,6 +143,7 @@ function normalizeLoadedData(data) {
 
   data.buyerOrders = (data.buyerOrders || []).map(order => {
     const shipped = Boolean(order.shipped || order.delivery?.shipped);
+    const marketUrl = normalizeExternalUrl(order.marketUrl || "");
 
     return {
       ...order,
@@ -152,6 +153,7 @@ function normalizeLoadedData(data) {
       paid: Boolean(order.paid),
       buyerNeedsConfirmation: Boolean(order.buyerNeedsConfirmation),
       buyerInputText: order.buyerInputText || "",
+      marketUrl,
       confirmation: {
         paymentConfirmedAt: order.confirmation?.paymentConfirmedAt || "",
         qtyConfirmed: Boolean(order.confirmation?.qtyConfirmed),
@@ -159,7 +161,7 @@ function normalizeLoadedData(data) {
       },
       shipped,
       delivery: {
-        market: Boolean(order.delivery?.market),
+        market: Boolean(order.delivery?.market || marketUrl),
         ordered: Boolean(order.delivery?.ordered),
         packed: Boolean(order.delivery?.packed || shipped),
         shipped
@@ -2340,6 +2342,7 @@ function createQuickAddOrders(keepOpen = false) {
       paid: true,
       buyerNeedsConfirmation: resolvedBuyer.needsConfirmation,
       buyerInputText: resolvedBuyer.inputText,
+      marketUrl: "",
       shipped: false,
       delivery: { market: false, ordered: false, packed: false, shipped: false },
       note: row.note || "",
@@ -2645,6 +2648,7 @@ function saveBuyerOrder(editId = "") {
     paid,
     buyerNeedsConfirmation: resolvedBuyer.needsConfirmation,
     buyerInputText: resolvedBuyer.inputText,
+    marketUrl: editId ? (byId("buyerOrders", editId).marketUrl || "") : "",
     shipped: editId ? Boolean(byId("buyerOrders", editId).shipped) : false,
     delivery: editId ? (byId("buyerOrders", editId).delivery || { market: false, ordered: false, packed: Boolean(byId("buyerOrders", editId).shipped), shipped: Boolean(byId("buyerOrders", editId).shipped) }) : { market: false, ordered: false, packed: false, shipped: false },
     note,
@@ -2971,6 +2975,7 @@ function readyShippingItemHtml(item) {
       ${channelOrderIdentityHtml(channelOrder)}
       ${order.note ? `<p class="muted">備註：${escapeHtml(order.note)}</p>` : ""}
       <div class="ready-shipping-actions">
+        ${renderBuyerOrderMarketButton(order)}
         <button class="${packed ? "secondary-btn" : "primary-btn"}" onclick="setBuyerOrderPacked('${order.id}', ${packed ? "false" : "true"})">${packed ? "↩️ 取消已包裝" : "📦 標記已包裝"}</button>
       </div>
       ${renderDeliveryChecklist(order)}
@@ -3303,6 +3308,38 @@ function promptBuyerBundleMarketUrl(bundleId) {
   bundle.updatedAt = now();
   saveData();
   renderAll();
+}
+
+function promptBuyerOrderMarketUrl(orderId) {
+  const order = byId("buyerOrders", orderId);
+  if (!order) return;
+  const input = prompt("請輸入這筆單人訂單的賣貨便賣場連結", order.marketUrl || "");
+  if (input === null) return;
+  const marketUrl = normalizeExternalUrl(input);
+  if (!marketUrl) return alert("賣貨便連結格式不正確");
+  order.marketUrl = marketUrl;
+  ensureDelivery(order).market = true;
+  order.updatedAt = now();
+  saveData();
+  renderAll();
+}
+
+async function copyBuyerOrderMarketUrl(orderId) {
+  const order = byId("buyerOrders", orderId);
+  const url = normalizeExternalUrl(order?.marketUrl || "");
+  if (!url) return alert("這筆單人訂單沒有可複製的賣貨便連結");
+  try {
+    await navigator.clipboard.writeText(url);
+    alert("賣貨便連結已複製");
+  } catch {
+    prompt("請複製賣貨便連結", url);
+  }
+}
+
+function renderBuyerOrderMarketButton(order) {
+  return order.marketUrl
+    ? `<button class="market-link" onclick="copyBuyerOrderMarketUrl('${order.id}')">📋 複製賣貨便連結</button>`
+    : `<button class="market-link market-link-empty" onclick="promptBuyerOrderMarketUrl('${order.id}')">＋ 新增賣貨便連結</button>`;
 }
 
 async function copyBuyerBundleMarketUrl(bundleId) {
